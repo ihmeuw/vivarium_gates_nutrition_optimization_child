@@ -245,8 +245,7 @@ class __Wasting(NamedTuple):
     EXPOSURE: TargetString = "risk_factor.child_wasting.exposure"
     RELATIVE_RISK: TargetString = "risk_factor.child_wasting.relative_risk"
     PAF: TargetString = "risk_factor.child_wasting.population_attributable_fraction"
-    # TODO: restore once Kenya wasting transition rates are available
-    # TRANSITION_RATES: TargetString = "risk_factor.child_wasting.transition_rates"
+    TRANSITION_RATES: TargetString = "risk_factor.child_wasting.transition_rates"
     BIRTH_PREVALENCE: TargetString = "risk_factor.child_wasting.birth_prevalence"
 
     # Useful keys not for the artifact - distinguished by not using the colon type declaration
@@ -585,9 +584,8 @@ MAKE_ARTIFACT_KEY_GROUPS = [
     PEM,
     MODERATE_PEM,
     SEVERE_PEM,
-    # TODO: restore once Kenya wasting treatment parameters are available
-    # SAM_TREATMENT,
-    # MAM_TREATMENT,
+    SAM_TREATMENT,
+    MAM_TREATMENT,
     LBWSG,
     AFFECTED_UNMODELED_CAUSES,
     IFA_SUPPLEMENTATION,
@@ -596,6 +594,5 @@ MAKE_ARTIFACT_KEY_GROUPS = [
     IV_IRON,
     # TODO: restore once load_maternal_bmi_anemia_exposure works for Kenya
     # MATERNAL_BMI_ANEMIA,
-    # TODO: restore once Kenya SQ-LNS risk ratios are available
-    # SQLNS_TREATMENT,
+    SQLNS_TREATMENT,
 ]
