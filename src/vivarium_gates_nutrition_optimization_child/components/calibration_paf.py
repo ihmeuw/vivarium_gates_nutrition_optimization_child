@@ -39,6 +39,9 @@ def fill_subnational_paf_rows(builder: Builder, paf: pd.DataFrame) -> pd.DataFra
     if not isinstance(paf, pd.DataFrame):
         return paf
 
+    # National-only data, such as Kenya, keeps a 'location' column. It is not a
+    # value column, and the grid's 'subnational' column already names the location.
+    paf = paf.drop(columns="location", errors="ignore")
     value_columns = [c for c in paf.columns if c not in _DIMENSION_COLUMNS]
 
     # Pull the canonical age bins from the artifact so boundaries match the
