@@ -14,6 +14,7 @@ for an example.
 """
 
 import pickle
+from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Union
 
 import numpy as np
@@ -1768,6 +1769,27 @@ def load_dichotomous_excess_shift(
     return excess_shift
 
 
+def _read_gestational_age_shift(data_dir: Path, location: str) -> pd.Series:
+    """Read one gestational age shift file as a Series indexed by draw.
+
+    The IFA files have ``draw`` and ``value`` columns. The MMS files have one column
+    named after their directory (``shift1`` or ``shift2``), with one row per draw in
+    draw order.
+    """
+    path = data_dir / f"{location.lower()}.csv"
+    data = pd.read_csv(path)
+    if "draw" in data.columns:
+        return pd.Series(data["value"].values, index=data["draw"])
+    if data_dir.name not in data.columns:
+        raise ValueError(f"{path} has neither a 'draw' column nor a '{data_dir.name}' column")
+    if len(data) != metadata.DRAW_COUNT:
+        raise ValueError(
+            f"{path} has {len(data)} rows, but one row per draw ({metadata.DRAW_COUNT}) "
+            "is expected"
+        )
+    return pd.Series(data[data_dir.name].values, index=metadata.ARTIFACT_COLUMNS)
+
+
 def load_excess_gestational_age_shift(
     key: str, location: str, years: Optional[Union[int, str, List[int]]] = None
 ) -> pd.DataFrame:
@@ -1788,13 +1810,7 @@ def load_excess_gestational_age_shift(
         raise ValueError(f"Unrecognized key {key}")
 
     index = get_data(data_keys.POPULATION.DEMOGRAPHY, location).index
-    all_shift_data = [
-        pd.read_csv(data_dir / f"{location.lower()}.csv") for data_dir in data_dirs
-    ]
-    shifts = [
-        pd.Series(shift_data["value"].values, index=shift_data["draw"])
-        for shift_data in all_shift_data
-    ]
+    shifts = [_read_gestational_age_shift(data_dir, location) for data_dir in data_dirs]
     if len(shifts) > 1:
         shifts[1] = shifts[1].loc[shifts[1].notnull()]
     summed_shifts = sum(shifts)  # only sum more than one Series for subpop 2
