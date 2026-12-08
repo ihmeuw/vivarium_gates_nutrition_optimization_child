@@ -592,7 +592,6 @@ MAKE_ARTIFACT_KEY_GROUPS = [
     MMN_SUPPLEMENTATION,
     BEP_SUPPLEMENTATION,
     IV_IRON,
-    # TODO: restore once load_maternal_bmi_anemia_exposure works for Kenya
-    # MATERNAL_BMI_ANEMIA,
+    MATERNAL_BMI_ANEMIA,
     SQLNS_TREATMENT,
 ]
