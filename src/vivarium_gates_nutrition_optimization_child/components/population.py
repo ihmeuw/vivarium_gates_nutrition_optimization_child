@@ -139,6 +139,10 @@ class PopulationLineList(BasePopulation):
         subnational_percents = subnational_percents.loc[
             subnational_percents["national_location"] == self.location
         ]
+        # A national-only location, such as Kenya, has no subnational rows.
+        # Every simulant then gets the national location as its subnational.
+        if subnational_percents.empty:
+            return pd.Series(self.location, index=pop_index)
         location_choices = self.randomness["general_purpose"].choice(
             index=pop_index,
             choices=subnational_percents["location"],
@@ -229,6 +233,10 @@ class EvenlyDistributedPopulation(BasePopulation):
         subnational_locations = subnational_locations.loc[
             subnational_locations["national_location"] == self.location
         ]["location"].unique()
+        # A national-only location, such as Kenya, has no subnational rows.
+        # Every simulant then gets the national location as its subnational.
+        if len(subnational_locations) == 0:
+            return pd.Series(self.location, index=pop_index, name="subnational")
 
         # Get repeating array of subnationals then fill remaining rows if necessary
         filled_subnationals = np.repeat(

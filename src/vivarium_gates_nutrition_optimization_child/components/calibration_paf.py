@@ -53,7 +53,9 @@ def fill_subnational_paf_rows(builder: Builder, paf: pd.DataFrame) -> pd.DataFra
     location = builder.data.load(data_keys.POPULATION.LOCATION)
     if isinstance(location, (list, tuple, pd.Series, pd.Index)):
         location = list(location)[0]
-    subnationals = metadata.SUBNATIONAL_LOCATION_DICT[location]
+    # A national-only location, such as Kenya, has no subnationals. Its grid then
+    # has one subnational row, named after the national location.
+    subnationals = metadata.SUBNATIONAL_LOCATION_DICT.get(location, [location])
 
     sexes = sorted(paf["sex"].unique())
     years = paf[["year_start", "year_end"]].drop_duplicates()
