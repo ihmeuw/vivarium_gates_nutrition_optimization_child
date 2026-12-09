@@ -470,11 +470,21 @@ def load_wasting_transition_rates(
     location: Union[str, List[int]],
     years: Optional[Union[int, str, List[int]]] = None,
 ) -> pd.DataFrame:
-    """Read in wasting transition rates from flat file and expand to include all years."""
+    """Read national wasting transition rates from flat file and split MAM into substates."""
+    # The transition rate files are national only and named by lowercase location name.
+    if not isinstance(location, str):
+        raise ValueError(
+            "Wasting transition rates are national only. Pass a national location name, "
+            f"not {location}."
+        )
     national_location_id = get_national_location_id(location)
-    demography = get_data(data_keys.POPULATION.DEMOGRAPHY, national_location_id)
-    rates = pd.read_csv(paths.WASTING_TRANSITIONS_DATA_DIR / f"{national_location_id}.csv")
+    demography = get_data(data_keys.POPULATION.DEMOGRAPHY, location)
+    rates = pd.read_csv(
+        paths.WASTING_TRANSITIONS_NATIONAL_DATA_DIR / f"{location.lower()}.csv"
+    )
     rates = rates.rename({"parameter": "transition"}, axis=1)
+    # The national files have no location column. Use the name from the demography data.
+    rates["location"] = demography.index.get_level_values("location")[0]
     worse_mam_fraction = get_worse_mam_fraction(national_location_id)
 
     # Explicitly add the youngest ages data with values of 0
@@ -878,6 +888,7 @@ def load_underweight_exposure(
     df = pd.read_csv(
         paths.UNDERWEIGHT_CONDITIONAL_DISTRIBUTIONS_DIR / f"{national_location_id}.csv"
     )
+    df["location"] = location
     # Fix sex values
     df = df.replace({"female": "Female", "male": "Male"})
     df = df.drop(["Unnamed: 0", "location_id"], axis=1)
@@ -1161,6 +1172,7 @@ def load_cgf_paf(
     data = pd.read_csv(
         paths.CGF_PAFS / f"{national_location_id}.csv"
     )  # .query("location_id==@location_id")
+    data["location"] = location
 
     # add age start and age end data instead of age group name
     age_bins = get_data(data_keys.POPULATION.AGE_BINS, location).reset_index()
@@ -2013,14 +2025,27 @@ def load_sqlns_risk_ratios(
     if key != data_keys.SQLNS_TREATMENT.RISK_RATIOS:
         raise ValueError(f"Unrecognized key {key}")
 
-    # generate draws using distribution parameters for each row
+    # The risk ratio file is national only and keys rows by lowercase location name.
+    if not isinstance(location, str):
+        raise ValueError(
+            "SQ-LNS risk ratios are national only. Pass a national location name, "
+            f"not {location}."
+        )
     risk_ratios = pd.read_csv(paths.SQLNS_RISK_RATIOS)
-    national_location_id = get_national_location_id(location)
+    file_location = location.lower()
     risk_ratios = (
-        risk_ratios.query("national_id==@national_location_id")
-        .drop(["national_id", "location_id", "Unnamed: 0"], axis=1)
-        .reset_index()
+        risk_ratios.query("location==@file_location")
+        .drop("Unnamed: 0", axis=1)
+        .reset_index(drop=True)
     )
+    if risk_ratios.empty:
+        raise ValueError(f"{paths.SQLNS_RISK_RATIOS} has no rows for {location}")
+    # Use the national name so the builder does not treat the rows as subnational.
+    risk_ratios["location"] = location
+    # The file has one set of effects. The model specifications select 'standard'.
+    risk_ratios["effect_size"] = "standard"
+
+    # generate draws using distribution parameters for each row
     distributions = get_lognorm_from_quantiles(
         risk_ratios["median"], risk_ratios["lower"], risk_ratios["upper"]
     )

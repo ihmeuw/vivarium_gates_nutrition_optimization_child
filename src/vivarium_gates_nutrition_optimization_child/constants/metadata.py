@@ -18,6 +18,7 @@ YEAR_DURATION: float = 365.25
 
 LOCATIONS = [
     "Ethiopia",
+    "Kenya",
     "Nigeria",
     "Pakistan",
 ]

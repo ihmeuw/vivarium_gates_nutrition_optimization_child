@@ -39,6 +39,9 @@ def fill_subnational_paf_rows(builder: Builder, paf: pd.DataFrame) -> pd.DataFra
     if not isinstance(paf, pd.DataFrame):
         return paf
 
+    # National-only data, such as Kenya, keeps a 'location' column. It is not a
+    # value column, and the grid's 'subnational' column already names the location.
+    paf = paf.drop(columns="location", errors="ignore")
     value_columns = [c for c in paf.columns if c not in _DIMENSION_COLUMNS]
 
     # Pull the canonical age bins from the artifact so boundaries match the
@@ -53,7 +56,9 @@ def fill_subnational_paf_rows(builder: Builder, paf: pd.DataFrame) -> pd.DataFra
     location = builder.data.load(data_keys.POPULATION.LOCATION)
     if isinstance(location, (list, tuple, pd.Series, pd.Index)):
         location = list(location)[0]
-    subnationals = metadata.SUBNATIONAL_LOCATION_DICT[location]
+    # A national-only location, such as Kenya, has no subnationals. Its grid then
+    # has one subnational row, named after the national location.
+    subnationals = metadata.SUBNATIONAL_LOCATION_DICT.get(location, [location])
 
     sexes = sorted(paf["sex"].unique())
     years = paf[["year_start", "year_end"]].drop_duplicates()
