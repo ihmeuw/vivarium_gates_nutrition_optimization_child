@@ -28,6 +28,7 @@ LOCATION_LEVELS = __LocationLevels()
 
 LOCATIONS = [
     "Ethiopia",
+    "Kenya",
     "Nigeria",
     "Pakistan",
 ]
