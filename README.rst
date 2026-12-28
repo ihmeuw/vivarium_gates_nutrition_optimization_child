@@ -141,6 +141,52 @@ https://vivarium.readthedocs.io/en/latest/tutorials/running_a_simulation/index.h
 and https://vivarium.readthedocs.io/en/latest/tutorials/exploration.html
 
 
+Input data
+----------
+
+The model uses GBD 2023 input data. The GBD 2021 input files are kept for
+reference in ``archive/gbd_2021``. The model does not read them.
+
+Most inputs come from GBD at the level of the artifact. Four inputs come from
+files instead, and each has a national and a subnational version. Each version
+is in a ``national`` or ``subnational`` folder, the same layout as the
+artifacts. A national artifact reads the national version, and a subnational
+artifact reads the subnational version. A subnational artifact build stops with
+an error if its subnational file does not exist. Inputs with only one version,
+used at both levels, have no level folder.
+
+In the table, ``<level>`` is ``national`` or ``subnational``, ``<name>`` is the
+lowercase national location name, for example ``kenya``, and ``<id>`` is the
+national GBD location id, for example ``180``. ``DATA`` is
+``src/vivarium_gates_nutrition_optimization_child/data/raw`` and ``CLUSTER`` is
+``/mnt/team/simulation_science/pub/models/vivarium_gates_nutrition_optimization_child/raw_data``.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Input
+     - File
+   * - Wasting transition rates
+     - ``DATA/wasting_transition_rates/<level>/<name>.csv``
+   * - Underweight exposure
+     - ``CLUSTER/underweight_exp/<level>/<id>.csv``
+   * - CGF PAFs
+     - ``CLUSTER/cgf_pafs/<level>/<id>.csv``
+   * - SQ-LNS effects
+     - ``DATA/sqlns_effects/<level>/sqlns_effects.csv``
+
+A subnational file has the format of the GBD 2021 subnational file for the
+same input in ``archive/gbd_2021`` or in
+``CLUSTER/archive/gbd_2021/<input>/<id>_subnational_GBD2021.csv``.
+Its rows name each subnational by its GBD location id in a ``location_id``
+column, or by its GBD location name in a ``location`` column. It must have rows
+for every most-detailed subnational of the country in the GBD 2023 location
+hierarchy. The GBD 2021 files do not meet this: for example, GBD 2023 splits the
+Ethiopian subnational Southern Nations, Nationalities, and Peoples into Sidama,
+South West, and Southern Nations, Nationalities, and Peoples with a new location
+id. The SQ-LNS file must also have an ``effect_size`` column.
+
+
 Regenerating the LBWSG PAFs
 ---------------------------
 

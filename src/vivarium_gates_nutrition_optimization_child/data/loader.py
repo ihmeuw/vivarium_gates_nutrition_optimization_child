@@ -14,6 +14,7 @@ for an example.
 """
 
 import pickle
+from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Union
 
 import numpy as np
@@ -473,7 +474,11 @@ def load_wasting_transition_rates(
     """Read in wasting transition rates from flat file and expand to include all years."""
     national_location_id = get_national_location_id(location)
     demography = get_data(data_keys.POPULATION.DEMOGRAPHY, national_location_id)
-    rates = pd.read_csv(paths.WASTING_TRANSITIONS_DATA_DIR / f"{national_location_id}.csv")
+    national_name = utility_data.get_location_name(national_location_id).lower()
+    path = (
+        paths.WASTING_TRANSITIONS_DATA_DIR[location_level(location)] / f"{national_name}.csv"
+    )
+    rates = read_location_data(path, location)
     rates = rates.rename({"parameter": "transition"}, axis=1)
     worse_mam_fraction = get_worse_mam_fraction(national_location_id)
 
@@ -875,12 +880,13 @@ def load_underweight_exposure(
     categorical exposure distribution data but with stunting and wasting
     parameter values in the index."""
     national_location_id = get_national_location_id(location)
-    df = pd.read_csv(
-        paths.UNDERWEIGHT_CONDITIONAL_DISTRIBUTIONS_DIR / f"{national_location_id}.csv"
+    path = (
+        paths.UNDERWEIGHT_CONDITIONAL_DISTRIBUTIONS_DIR[location_level(location)]
+        / f"{national_location_id}.csv"
     )
+    df = read_location_data(path, location)
     # Fix sex values
     df = df.replace({"female": "Female", "male": "Male"})
-    df = df.drop(["Unnamed: 0", "location_id"], axis=1)
     # add early neonatal data by copying late neonatal
     early_neonatal = df[df["age_group_name"] == "late_neonatal"].copy()
     early_neonatal["age_group_name"] = "early_neonatal"
@@ -1158,9 +1164,8 @@ def load_cgf_paf(
     years: Optional[Union[int, str, List[int]]] = None,
 ) -> pd.DataFrame:
     national_location_id = get_national_location_id(location)
-    data = pd.read_csv(
-        paths.CGF_PAFS / f"{national_location_id}.csv"
-    )  # .query("location_id==@location_id")
+    path = paths.CGF_PAFS_DIR[location_level(location)] / f"{national_location_id}.csv"
+    data = read_location_data(path, location)
 
     # add age start and age end data instead of age group name
     age_bins = get_data(data_keys.POPULATION.AGE_BINS, location).reset_index()
@@ -1169,7 +1174,7 @@ def load_cgf_paf(
     age_end_map = dict(zip(age_bins["age_group_name"], age_bins["age_end"]))
     data["age_start"] = data["age_group_name"].map(age_start_map)
     data["age_end"] = data["age_group_name"].map(age_end_map)
-    data = data.drop(["age_group_name", "location_id"], axis=1)
+    data = data.drop("age_group_name", axis=1)
     data["year_start"] = 2023
     data["year_end"] = data["year_start"] + 1
     # Capitalize Sex
@@ -1383,7 +1388,8 @@ def get_mam_remission_rates(
 
 def _read_national_transition_rates(location: str) -> pd.DataFrame:
     """Read the national wasting transition file indexed by parameter, sex and age bin."""
-    path = paths.WASTING_TRANSITIONS_NATIONAL_DATA_DIR / f"{location.lower()}.csv"
+    national_dir = paths.WASTING_TRANSITIONS_DATA_DIR[metadata.LOCATION_LEVELS.NATIONAL]
+    path = national_dir / f"{location.lower()}.csv"
     rates = pd.read_csv(path).set_index(["parameter"] + MAM_RATE_KEY)[
         metadata.ARTIFACT_COLUMNS
     ]
@@ -2013,14 +2019,10 @@ def load_sqlns_risk_ratios(
     if key != data_keys.SQLNS_TREATMENT.RISK_RATIOS:
         raise ValueError(f"Unrecognized key {key}")
 
+    path = paths.SQLNS_RISK_RATIOS[location_level(location)]
+    risk_ratios = read_location_data(path, location).reset_index(drop=True)
+
     # generate draws using distribution parameters for each row
-    risk_ratios = pd.read_csv(paths.SQLNS_RISK_RATIOS)
-    national_location_id = get_national_location_id(location)
-    risk_ratios = (
-        risk_ratios.query("national_id==@national_location_id")
-        .drop(["national_id", "location_id", "Unnamed: 0"], axis=1)
-        .reset_index()
-    )
     distributions = get_lognorm_from_quantiles(
         risk_ratios["median"], risk_ratios["lower"], risk_ratios["upper"]
     )
@@ -2035,6 +2037,86 @@ def load_sqlns_risk_ratios(
     data = pd.concat([risk_ratios[index_cols], draw_columns], axis=1).set_index(index_cols)
 
     return data
+
+
+def location_level(location: Union[str, List[int]]) -> str:
+    """Return the location level of the data a loader gets.
+
+    ``get_data`` passes a loader the national location name for national data,
+    and the list of subnational location ids for subnational data.
+
+    Raises
+    ------
+    TypeError
+        If ``location`` is neither a string nor a list of integer location ids.
+    """
+    if isinstance(location, str):
+        return metadata.LOCATION_LEVELS.NATIONAL
+    if isinstance(location, list) and all(isinstance(loc, int) for loc in location):
+        return metadata.LOCATION_LEVELS.SUBNATIONAL
+    raise TypeError(
+        "A loader takes a national location name or a list of subnational location ids. "
+        f"It got {location!r}."
+    )
+
+
+def read_location_data(path: Path, location: Union[str, List[int]]) -> pd.DataFrame:
+    """Read a raw input file and keep the rows of the location.
+
+    A national file is either a file for one country, or a file with rows for
+    several countries keyed by ``location_id`` or by the lowercase country name
+    in ``location``. A subnational file has rows keyed by ``location_id``, or by
+    the subnational name in ``location``.
+
+    Parameters
+    ----------
+    path
+        The raw input file.
+    location
+        The national location name, or the list of subnational location ids.
+
+    Returns
+    -------
+        The rows of the location, with a ``location`` column that holds the GBD
+        location name of each row. The ``location_id``, ``national_id`` and pandas
+        index columns of the file are dropped.
+
+    Raises
+    ------
+    FileNotFoundError
+        If the file does not exist.
+    ValueError
+        If the file has no rows for the national location, or no rows for one
+        or more of the subnational locations.
+    """
+    level = location_level(location)
+    if not path.exists():
+        raise FileNotFoundError(f"There is no {level} input data at {path}.")
+    data = pd.read_csv(path).drop(columns="Unnamed: 0", errors="ignore")
+
+    if level == metadata.LOCATION_LEVELS.SUBNATIONAL:
+        names = {
+            location_id: utility_data.get_location_name(location_id)
+            for location_id in location
+        }
+        if "location_id" in data.columns:
+            data = data[data["location_id"].isin(names)]
+            data = data.assign(location=data["location_id"].map(names))
+        else:
+            data = data[data["location"].isin(names.values())]
+        missing = sorted(set(names.values()) - set(data["location"]))
+        if missing:
+            raise ValueError(f"{path} has no rows for the subnational locations {missing}.")
+    else:  # national
+        if "location_id" in data.columns:
+            data = data[data["location_id"] == get_national_location_id(location)]
+        elif "location" in data.columns:
+            data = data[data["location"].str.lower() == location.lower()]
+        if data.empty:
+            raise ValueError(f"{path} has no rows for {location}.")
+        data = data.assign(location=location)
+
+    return data.drop(columns=["location_id", "national_id"], errors="ignore")
 
 
 def fetch_subnational_ids(location: str) -> List[int]:
