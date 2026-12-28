@@ -13,9 +13,17 @@ from vivarium_gates_nutrition_optimization_child.tools import cli, make_artifact
 
 NATIONAL = metadata.LOCATION_LEVELS.NATIONAL
 SUBNATIONAL = metadata.LOCATION_LEVELS.SUBNATIONAL
+SUBNATIONAL_NAMES = ["Addis Ababa", "Afar", "Amhara"]
 
 
 class TestOpenArtifact:
+    @pytest.fixture(autouse=True)
+    def subnational_names(self, monkeypatch: pytest.MonkeyPatch) -> list[str]:
+        """Patch the GBD subnational lookup with three Ethiopian subnationals."""
+        names = list(SUBNATIONAL_NAMES)
+        monkeypatch.setattr(builder.loader, "fetch_subnational_names", lambda location: names)
+        return names
+
     @pytest.mark.parametrize("location_level", [NATIONAL, SUBNATIONAL])
     def test_writes_location_level(self, tmp_path: Path, location_level: str) -> None:
         artifact = builder.open_artifact(
@@ -45,6 +53,42 @@ class TestOpenArtifact:
 
         with pytest.raises(ValueError, match=f"holds {existing_level} data"):
             builder.open_artifact(path, "Ethiopia", new_level)
+
+    def test_writes_subnational_locations_to_subnational_artifact(
+        self, tmp_path: Path
+    ) -> None:
+        artifact = builder.open_artifact(tmp_path / "ethiopia.hdf", "Ethiopia", SUBNATIONAL)
+
+        assert artifact.load(data_keys.SUBNATIONAL_LOCATIONS) == SUBNATIONAL_NAMES
+
+    def test_writes_no_subnational_locations_to_national_artifact(
+        self, tmp_path: Path
+    ) -> None:
+        artifact = builder.open_artifact(tmp_path / "ethiopia.hdf", "Ethiopia", NATIONAL)
+
+        assert data_keys.SUBNATIONAL_LOCATIONS not in artifact
+
+    def test_rejects_location_without_subnationals(
+        self, tmp_path: Path, subnational_names: list[str]
+    ) -> None:
+        subnational_names.clear()
+
+        with pytest.raises(ValueError, match="Ethiopia has no subnational locations"):
+            builder.open_artifact(tmp_path / "ethiopia.hdf", "Ethiopia", SUBNATIONAL)
+
+    def test_rejects_other_subnationals(
+        self, tmp_path: Path, subnational_names: list[str]
+    ) -> None:
+        path = tmp_path / "ethiopia.hdf"
+        builder.open_artifact(path, "Ethiopia", SUBNATIONAL)
+        subnational_names.remove("Afar")
+        subnational_names.append("Sidama")
+
+        with pytest.raises(
+            ValueError,
+            match=r"Only in GBD: \['Sidama'\]\. Only in the artifact: \['Afar'\]\.",
+        ):
+            builder.open_artifact(path, "Ethiopia", SUBNATIONAL)
 
     def test_rejects_unknown_level(self, tmp_path: Path) -> None:
         with pytest.raises(ValueError, match="Location level must be one of"):

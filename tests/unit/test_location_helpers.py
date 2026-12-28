@@ -106,3 +106,16 @@ def test_fetch_subnational_ids_of_most_detailed_location_is_empty(
 ) -> None:
     most_detailed_locations({ETHIOPIA})
     assert loader.fetch_subnational_ids("Ethiopia") == []
+
+
+def test_fetch_subnational_names_returns_sorted_names(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(loader, "fetch_subnational_ids", lambda location: [44855, 44853])
+    monkeypatch.setattr(
+        loader.utility_data,
+        "get_location_name",
+        lambda location_id: SUBNATIONALS[location_id],
+    )
+
+    assert loader.fetch_subnational_names("Ethiopia") == ["Addis Ababa", "Amhara"]

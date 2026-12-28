@@ -2126,6 +2126,14 @@ def fetch_subnational_ids(location: str) -> List[int]:
     return sorted(int(loc_id) for loc_id in subnational_ids)
 
 
+def fetch_subnational_names(location: str) -> List[str]:
+    """Return the sorted GBD names of the most-detailed locations below a location name."""
+    return sorted(
+        utility_data.get_location_name(location_id)
+        for location_id in fetch_subnational_ids(location)
+    )
+
+
 def get_national_location_id(location: Union[str, int, List[int]]) -> int:
     """Return the national GBD location id for a location name, id, or list of ids."""
     if isinstance(location, str):

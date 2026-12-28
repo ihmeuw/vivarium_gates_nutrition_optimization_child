@@ -42,8 +42,10 @@ def open_artifact(output_path: Path, location: str, location_level: str) -> Arti
     Raises
     ------
     ValueError
-        If ``location_level`` is not a known level, or if the artifact at
-        ``output_path`` already holds data at another level.
+        If ``location_level`` is not a known level, if the artifact at
+        ``output_path`` already holds data at another level, if a subnational
+        location has no subnationals, or if a subnational artifact holds other
+        subnationals.
 
     """
     if location_level not in metadata.LOCATION_LEVELS:
@@ -71,6 +73,23 @@ def open_artifact(output_path: Path, location: str, location_level: str) -> Arti
             f"The artifact at {output_path} holds {artifact.load(location_level_key)} data. "
             f"It cannot take {location_level} data."
         )
+
+    if location_level == metadata.LOCATION_LEVELS.SUBNATIONAL:
+        subnationals = loader.fetch_subnational_names(location)
+        if not subnationals:
+            raise ValueError(f"{location} has no subnational locations.")
+        subnationals_key = data_keys.SUBNATIONAL_LOCATIONS
+        if subnationals_key not in artifact:
+            artifact.write(subnationals_key, subnationals)
+        elif artifact.load(subnationals_key) != subnationals:
+            in_artifact = set(artifact.load(subnationals_key))
+            raise ValueError(
+                f"The artifact at {output_path} holds other subnational locations than "
+                f"GBD has for {location} now. "
+                f"Only in GBD: {sorted(set(subnationals) - in_artifact)}. "
+                f"Only in the artifact: {sorted(in_artifact - set(subnationals))}. "
+                "Rebuild it."
+            )
 
     return artifact
 

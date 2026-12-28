@@ -11,6 +11,9 @@ METADATA_LOCATIONS = "metadata.locations"
 # The location level of the artifact data: one of metadata.LOCATION_LEVELS.
 # The artifact builder writes it. It is not in a key group.
 LOCATION_LEVEL = "population.location_level"
+# The sorted GBD names of the most-detailed subnationals of the location. The
+# artifact builder writes it to subnational artifacts only.
+SUBNATIONAL_LOCATIONS = "population.subnational_locations"
 
 
 class __Population(NamedTuple):

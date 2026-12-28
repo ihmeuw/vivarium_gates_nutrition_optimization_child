@@ -219,6 +219,8 @@ Finally, rewrite the PAF key of the artifact from the artifact environment::
 ``make_artifacts`` requires ``--national`` or ``--subnational``. It writes the
 artifact to the ``national`` or ``subnational`` subdirectory of ``<ARTIFACT_DIR>``
 and records the level in the artifact's ``population.location_level`` key.
+A subnational artifact also records the GBD names of its subnationals in the
+``population.subnational_locations`` key.
 Pass the level the artifact was built with: an artifact cannot take data at
 another level.
 
