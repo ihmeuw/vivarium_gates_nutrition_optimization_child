@@ -8,6 +8,9 @@ from vivarium.public_health.utilities import TargetString
 #############
 
 METADATA_LOCATIONS = "metadata.locations"
+# The location level of the artifact data: one of metadata.LOCATION_LEVELS.
+# The artifact builder writes it. It is not in a key group.
+LOCATION_LEVEL = "population.location_level"
 
 
 class __Population(NamedTuple):

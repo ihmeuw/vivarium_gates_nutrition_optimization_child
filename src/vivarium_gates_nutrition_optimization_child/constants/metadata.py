@@ -16,6 +16,16 @@ MAKE_ARTIFACT_RUNTIME = "3:00:00"
 
 YEAR_DURATION: float = 365.25
 
+
+class __LocationLevels(NamedTuple):
+    """The levels of the GBD location hierarchy that an artifact can hold."""
+
+    NATIONAL: str = "national"
+    SUBNATIONAL: str = "subnational"
+
+
+LOCATION_LEVELS = __LocationLevels()
+
 LOCATIONS = [
     "Ethiopia",
     "Nigeria",

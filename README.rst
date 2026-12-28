@@ -127,7 +127,9 @@ Running Simulations
 You can run your simulation from the command line. 
 With your conda environment active, you can run with, e.g.::
 
-   (vivarium_gates_nutrition_optimization_child) :~$ simulate run -vvv /<REPO_INSTALLATION_DIRECTORY>/vivarium_gates_nutrition_optimization_child/src/vivarium_gates_nutrition_optimization_child/model_specifications/model_spec.yaml -o /FILE/PATH/TO/SAVE/RESULTS -i src/vivarium_gates_nutrition_optimization_child/artifacts/<COUNTRY_TO_RUN_IN>.hdf
+   (vivarium_gates_nutrition_optimization_child) :~$ simulate run -vvv /<REPO_INSTALLATION_DIRECTORY>/vivarium_gates_nutrition_optimization_child/src/vivarium_gates_nutrition_optimization_child/model_specifications/model_spec.yaml -o /FILE/PATH/TO/SAVE/RESULTS -i src/vivarium_gates_nutrition_optimization_child/artifacts/<LEVEL>/<COUNTRY_TO_RUN_IN>.hdf
+
+``<LEVEL>`` is ``national`` or ``subnational``, the level the artifact was built with.
 
 The simulation will run in one location at a time, enter the country you wish to 
 run the simulation for in your call. Currently only Ethiopia is supported. 
@@ -166,7 +168,13 @@ artifact the run used::
 
 Finally, rewrite the PAF key of the artifact from the artifact environment::
 
-   make_artifacts -l <LOCATION> -o <ARTIFACT_DIR> -r risk_factor.low_birth_weight_and_short_gestation.population_attributable_fraction
+   make_artifacts -l <LOCATION> --national -o <ARTIFACT_DIR> -r risk_factor.low_birth_weight_and_short_gestation.population_attributable_fraction
+
+``make_artifacts`` requires ``--national`` or ``--subnational``. It writes the
+artifact to the ``national`` or ``subnational`` subdirectory of ``<ARTIFACT_DIR>``
+and records the level in the artifact's ``population.location_level`` key.
+Pass the level the artifact was built with: an artifact cannot take data at
+another level.
 
 For a location with no PAF file yet, the artifact build stops at the PAF key.
 The PAF key is built after every key the simulation reads, so run the
