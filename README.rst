@@ -131,6 +131,27 @@ With your conda environment active, you can run with, e.g.::
 
 ``<LEVEL>`` is ``national`` or ``subnational``, the level the artifact was built with.
 
+The ``population.subnational`` configuration key must fit the artifact. The
+simulation checks it at setup.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Artifact
+     - ``population.subnational``
+     - Results
+   * - National
+     - null (the default)
+     - National
+   * - Subnational
+     - ``'All'``
+     - National. Simulants are spread over the subnationals by population share.
+   * - Subnational
+     - The name of one subnational of the artifact
+     - For that subnational
+
+A subnational artifact lists its subnationals in its ``population.subnational_locations`` key.
+
 The simulation will run in one location at a time, enter the country you wish to 
 run the simulation for in your call. Currently only Ethiopia is supported. 
 The country name should be in lower case, for example 'ethiopia'.

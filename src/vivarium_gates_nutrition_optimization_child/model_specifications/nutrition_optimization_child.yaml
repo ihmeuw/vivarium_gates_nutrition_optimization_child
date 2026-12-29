@@ -84,12 +84,13 @@ configuration:
         initialization_age_min: 0
         initialization_age_max: 5
         untracking_age: 5
+        # null for a national artifact. For a subnational artifact, 'All' or the name of one of its subnationals.
+        subnational: 'All'
 
     intervention:
         child_scenario: 'baseline'
         maternal_scenario: 'baseline'
         sqlns_effect_size: 'standard'
-        subnational: 'All'
     
     mortality_line_list:
         unmodeled_causes:

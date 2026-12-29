@@ -20,16 +20,56 @@ from vivarium.public_health.population.data_transformations import (
 )
 from vivarium.public_health.population.mortality import Mortality
 
+from vivarium_gates_nutrition_optimization_child.components.location_level import (
+    ALL_SUBNATIONALS,
+    get_subnational,
+    load_subnational_locations,
+)
 from vivarium_gates_nutrition_optimization_child.constants import data_keys
 from vivarium_gates_nutrition_optimization_child.constants.paths import (
     SUBNATIONAL_PERCENTAGES,
 )
 
 
+def _add_subnational_configuration(configuration_defaults: Dict[str, Any]) -> Dict[str, Any]:
+    """Add the ``population.subnational`` key, null by default, to population defaults.
+
+    The ``location_level`` module describes the key.
+    """
+    configuration_defaults["population"]["subnational"] = None
+    return configuration_defaults
+
+
+def _load_subnational_shares(builder: Builder, location: str) -> pd.DataFrame:
+    """Return the population share of each subnational of the artifact.
+
+    Raises
+    ------
+    ValueError
+        If the share file does not have rows for exactly the subnationals of the
+        artifact.
+    """
+    shares = pd.read_csv(SUBNATIONAL_PERCENTAGES)
+    shares = shares[shares["national_location"] == location]
+    subnationals = set(load_subnational_locations(builder))
+    in_file = set(shares["location"])
+    if in_file != subnationals:
+        raise ValueError(
+            f"{SUBNATIONAL_PERCENTAGES} does not match the subnationals of the artifact "
+            f"for {location}. Missing from the file: {sorted(subnationals - in_file)}. "
+            f"Missing from artifact: {sorted(in_file - subnationals)}."
+        )
+    return shares[["location", "percent_in_location"]]
+
+
 class PopulationLineList(BasePopulation):
     """
     Component to produce and age simulants based on line list data.
     """
+
+    @property
+    def configuration_defaults(self) -> Dict[str, Any]:
+        return _add_subnational_configuration(super().configuration_defaults)
 
     @property
     def time_step_priority(self) -> int:
@@ -50,6 +90,8 @@ class PopulationLineList(BasePopulation):
         second initializer for the new subnational and maternal_id columns because
         we need to register the maternal_id column as a randomness key column (along
         with the age column).
+
+        A simulation on a national artifact has no subnational column.
         """
 
         # Copy/paste from BasePopulation modulo the initializer registration.
@@ -77,18 +119,21 @@ class PopulationLineList(BasePopulation):
         # Additional attributes
         self.start_time = get_time_stamp(builder.configuration.time.start)
         self.location = self._get_location(builder)
-        self.subnational = builder.configuration.intervention.subnational
+        self.subnational = get_subnational(builder)
+        if self.subnational == ALL_SUBNATIONALS:
+            self.subnational_shares = _load_subnational_shares(builder, self.location)
 
         self._created_columns = [
             "age",
             "sex",
             "alive",
-            "subnational",
             "location",
             "entrance_time",
             "exit_time",
             "maternal_id",
         ]
+        if self.subnational is not None:
+            self._created_columns.append("subnational")
         builder.population.register_initializer(
             self.initialize_population,
             columns=self._created_columns,
@@ -116,8 +161,8 @@ class PopulationLineList(BasePopulation):
 
         self.register_simulants(new_simulants[self.key_columns])
 
-        if pop_data.creation_time >= self.start_time:
-            if self.subnational == "All":
+        if pop_data.creation_time >= self.start_time and self.subnational is not None:
+            if self.subnational == ALL_SUBNATIONALS:
                 new_simulants["subnational"] = self._get_subnational_locations(
                     new_simulants.index
                 )
@@ -135,14 +180,10 @@ class PopulationLineList(BasePopulation):
         return builder.data.load("population.location")
 
     def _get_subnational_locations(self, pop_index: pd.Index) -> pd.Series:
-        subnational_percents = pd.read_csv(SUBNATIONAL_PERCENTAGES)
-        subnational_percents = subnational_percents.loc[
-            subnational_percents["national_location"] == self.location
-        ]
         location_choices = self.randomness["general_purpose"].choice(
             index=pop_index,
-            choices=subnational_percents["location"],
-            p=subnational_percents["percent_in_location"],
+            choices=self.subnational_shares["location"],
+            p=self.subnational_shares["percent_in_location"],
             additional_key="subnational_location_choice",
         )
         return location_choices
@@ -185,19 +226,26 @@ class EvenlyDistributedPopulation(BasePopulation):
     """
     Component for producing and aging simulants which are initialized with ages
     evenly distributed between age start and age end, and evenly split between
-    male and female.
+    male and female. A simulation on a national artifact has no subnational column.
     """
+
+    @property
+    def configuration_defaults(self) -> Dict[str, Any]:
+        return _add_subnational_configuration(super().configuration_defaults)
 
     # noinspection PyAttributeOutsideInit
     def setup(self, builder: Builder) -> None:
         super().setup(builder)
         self.location = builder.data.load(data_keys.POPULATION.LOCATION)
-        self.subnational = builder.configuration.intervention.subnational
+        self.subnational = get_subnational(builder)
+        if self.subnational == ALL_SUBNATIONALS:
+            self.subnational_locations = load_subnational_locations(builder)
 
-        builder.population.register_initializer(
-            self.initialize_subnational,
-            columns=["subnational"],
-        )
+        if self.subnational is not None:
+            builder.population.register_initializer(
+                self.initialize_subnational,
+                columns=["subnational"],
+            )
 
     def initialize_population(self, pop_data: SimulantData) -> None:
         age_start = pop_data.user_data.get("age_start", self.config.initialization_age_min)
@@ -216,7 +264,7 @@ class EvenlyDistributedPopulation(BasePopulation):
         self.population_view.initialize(population)
 
     def initialize_subnational(self, pop_data: SimulantData) -> None:
-        if self.subnational == "All":
+        if self.subnational == ALL_SUBNATIONALS:
             subnational = self._distribute_subnational_locations(pop_data.index)
         else:
             subnational = pd.Series(
@@ -225,18 +273,14 @@ class EvenlyDistributedPopulation(BasePopulation):
         self.population_view.initialize(subnational)
 
     def _distribute_subnational_locations(self, pop_index: pd.Index) -> pd.Series:
-        subnational_locations = pd.read_csv(SUBNATIONAL_PERCENTAGES)
-        subnational_locations = subnational_locations.loc[
-            subnational_locations["national_location"] == self.location
-        ]["location"].unique()
-
         # Get repeating array of subnationals then fill remaining rows if necessary
         filled_subnationals = np.repeat(
-            subnational_locations, repeats=len(pop_index) / len(subnational_locations)
+            self.subnational_locations,
+            repeats=len(pop_index) / len(self.subnational_locations),
         )
         remainder = len(pop_index) - len(filled_subnationals)
         if remainder > 0:
-            extra_fill = subnational_locations[:remainder]
+            extra_fill = self.subnational_locations[:remainder]
             filled_subnationals = np.append(filled_subnationals, extra_fill)
 
         return pd.Series(filled_subnationals, index=pop_index, name="subnational")
