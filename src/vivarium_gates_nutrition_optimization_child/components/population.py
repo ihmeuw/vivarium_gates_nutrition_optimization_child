@@ -20,15 +20,15 @@ from vivarium.public_health.population.data_transformations import (
 )
 from vivarium.public_health.population.mortality import Mortality
 
-from vivarium_gates_nutrition_optimization_child.components.location_level import (
+from vivarium_gates_nutrition_optimization_child.constants import data_keys
+from vivarium_gates_nutrition_optimization_child.constants.paths import (
+    SUBNATIONAL_PERCENTAGES,
+)
+from vivarium_gates_nutrition_optimization_child.location_level import (
     ALL_SUBNATIONALS,
     get_subnational,
     load_subnational_locations,
     read_subnational_rows,
-)
-from vivarium_gates_nutrition_optimization_child.constants import data_keys
-from vivarium_gates_nutrition_optimization_child.constants.paths import (
-    SUBNATIONAL_PERCENTAGES,
 )
 
 

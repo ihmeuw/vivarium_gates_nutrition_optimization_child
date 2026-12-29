@@ -7,14 +7,12 @@ import pytest
 from vivarium.artifact import ArtifactException
 
 from vivarium_gates_nutrition_optimization_child.components import population, treatment
-from vivarium_gates_nutrition_optimization_child.components.location_level import (
-    get_subnational,
-)
 from vivarium_gates_nutrition_optimization_child.constants import (
     data_keys,
     data_values,
     metadata,
 )
+from vivarium_gates_nutrition_optimization_child.location_level import get_subnational
 
 NATIONAL = metadata.LOCATION_LEVELS.NATIONAL
 SUBNATIONAL = metadata.LOCATION_LEVELS.SUBNATIONAL

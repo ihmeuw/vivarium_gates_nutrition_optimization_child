@@ -7,10 +7,6 @@ from vivarium.engine import Component
 from vivarium.engine.framework.engine import Builder
 from vivarium.engine.framework.lookup import LookupTable
 
-from vivarium_gates_nutrition_optimization_child.components.location_level import (
-    get_subnational,
-    read_subnational_rows,
-)
 from vivarium_gates_nutrition_optimization_child.constants import (
     data_keys,
     data_values,
@@ -19,6 +15,10 @@ from vivarium_gates_nutrition_optimization_child.constants import (
 )
 from vivarium_gates_nutrition_optimization_child.constants.paths import (
     SQLNS_TARGETING_GHI,
+)
+from vivarium_gates_nutrition_optimization_child.location_level import (
+    get_subnational,
+    read_subnational_rows,
 )
 
 

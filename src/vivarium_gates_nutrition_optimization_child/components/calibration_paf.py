@@ -19,11 +19,11 @@ import pandas as pd
 from vivarium.engine.framework.engine import Builder
 from vivarium.engine.types import LookupTableData
 
-from vivarium_gates_nutrition_optimization_child.components.location_level import (
+from vivarium_gates_nutrition_optimization_child.constants import data_keys
+from vivarium_gates_nutrition_optimization_child.location_level import (
     get_subnational,
     load_subnational_locations,
 )
-from vivarium_gates_nutrition_optimization_child.constants import data_keys
 
 _NATIONAL_DIMENSION_COLUMNS = [
     "sex",
