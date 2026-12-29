@@ -19,6 +19,7 @@ from vivarium.engine.framework.engine import Builder
 from vivarium.engine.framework.population import SimulantData
 from vivarium.engine.framework.time import get_time_stamp
 from vivarium.engine.framework.values import Pipeline
+from vivarium.engine.types import LookupTableData
 from vivarium.public_health.causal_factor.utilities import get_exposure_post_processor
 from vivarium.public_health.risks.implementations.low_birth_weight_and_short_gestation import (
     AXES,
@@ -29,7 +30,7 @@ from vivarium.public_health.risks.implementations.low_birth_weight_and_short_ges
 from vivarium.public_health.utilities import TargetString
 
 from vivarium_gates_nutrition_optimization_child.components.calibration_paf import (
-    fill_subnational_paf_rows,
+    fill_paf_rows,
 )
 from vivarium_gates_nutrition_optimization_child.constants import data_keys
 
@@ -132,17 +133,18 @@ class LBWSGPAFCalculationRiskEffect(LBWSGRiskEffect):
 
 
 class SubnationalLBWSGRiskEffect(LBWSGRiskEffect):
-    """LBWSGRiskEffect whose calibration PAF is filled across subnational rows.
+    """LBWSGRiskEffect whose calibration PAF is filled onto the shared PAF grid.
 
     Use in place of ``LBWSGRiskEffect`` where LBWSG shares a target rate with
-    the subnational, post-neonatal CGF effect (diarrheal/LRI excess mortality)
-    so vph's ``raw_union`` can align the two PAFs.
+    the post-neonatal CGF effect (diarrheal/LRI excess mortality) so vph's
+    ``raw_union`` can align the two PAFs. On a subnational artifact the fill
+    also broadcasts the PAF across the subnationals.
     """
 
-    def get_calibration_constant_data(self, builder: Builder) -> pd.DataFrame:
-        """Broadcast the national, neonatal-only LBWSG PAF onto the shared grid."""
+    def get_calibration_constant_data(self, builder: Builder) -> LookupTableData:
+        """Fill the neonatal-only LBWSG PAF onto the shared grid."""
         paf = super().get_calibration_constant_data(builder)
-        return fill_subnational_paf_rows(builder, paf)
+        return fill_paf_rows(builder, paf)
 
 
 class LBWSGPAFCalculationExposure(LBWSGRisk):

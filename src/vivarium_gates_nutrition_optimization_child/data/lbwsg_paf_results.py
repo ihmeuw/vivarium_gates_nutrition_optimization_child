@@ -21,7 +21,7 @@ from vivarium_gates_nutrition_optimization_child.utilities import sanitize_locat
 
 LBWSG_PAF_MEASURE = "calculated_lbwsg_paf_on_cause.diarrheal_diseases.excess_mortality_rate"
 
-# The artifact's age bins, which fill_subnational_paf_rows joins on exactly.
+# The artifact's age bins, which fill_paf_rows joins on exactly.
 NEONATAL_AGE_BOUNDS = {
     "early_neonatal": (0.0, 0.01917808),
     "late_neonatal": (0.01917808, 0.07671233),
