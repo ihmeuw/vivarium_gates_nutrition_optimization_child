@@ -6,19 +6,27 @@ import pandas as pd
 import pytest
 from vivarium.artifact import ArtifactException
 
-from vivarium_gates_nutrition_optimization_child.components import population
+from vivarium_gates_nutrition_optimization_child.components import population, treatment
 from vivarium_gates_nutrition_optimization_child.components.location_level import (
     get_subnational,
 )
-from vivarium_gates_nutrition_optimization_child.constants import data_keys, metadata
+from vivarium_gates_nutrition_optimization_child.constants import (
+    data_keys,
+    data_values,
+    metadata,
+)
 
 NATIONAL = metadata.LOCATION_LEVELS.NATIONAL
 SUBNATIONAL = metadata.LOCATION_LEVELS.SUBNATIONAL
 SUBNATIONALS = ["Addis Ababa", "Afar", "Amhara"]
 
 
-def _builder(artifact: dict[str, Any], subnational: Optional[str] = None) -> SimpleNamespace:
-    """Return a stand-in builder with an artifact and a population.subnational value."""
+def _builder(
+    artifact: dict[str, Any],
+    subnational: Optional[str] = None,
+    child_scenario: str = "baseline",
+) -> SimpleNamespace:
+    """Return a stand-in builder with an artifact and configuration values."""
 
     def _load(key: str) -> Any:
         if key not in artifact:
@@ -26,13 +34,20 @@ def _builder(artifact: dict[str, Any], subnational: Optional[str] = None) -> Sim
         return artifact[key]
 
     return SimpleNamespace(
-        configuration=SimpleNamespace(population=SimpleNamespace(subnational=subnational)),
+        configuration=SimpleNamespace(
+            population=SimpleNamespace(subnational=subnational),
+            intervention=SimpleNamespace(child_scenario=child_scenario),
+        ),
         data=SimpleNamespace(load=_load),
     )
 
 
-NATIONAL_ARTIFACT = {data_keys.LOCATION_LEVEL: NATIONAL}
+NATIONAL_ARTIFACT = {
+    data_keys.LOCATION_LEVEL: NATIONAL,
+    data_keys.POPULATION.LOCATION: "Ethiopia",
+}
 SUBNATIONAL_ARTIFACT = {
+    data_keys.POPULATION.LOCATION: "Ethiopia",
     data_keys.LOCATION_LEVEL: SUBNATIONAL,
     data_keys.SUBNATIONAL_LOCATIONS: SUBNATIONALS,
 }
@@ -139,3 +154,64 @@ class TestDistributeSubnationalLocations:
         assert sorted(counts.index) == SUBNATIONALS
         assert counts.sum() == population_size
         assert counts.max() - counts.min() <= 1
+
+
+class TestLoadTargetedGhi:
+    TARGETED_SCENARIO = "scenario_9_targeted_sqlns"
+
+    @pytest.fixture
+    def write_ghi(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Write a targeting file that covers Afar only."""
+        path = tmp_path / "sqlns_targeting_ghi.csv"
+        pd.DataFrame(
+            {
+                "location": SUBNATIONALS + ["Lagos"],
+                "national_location": ["Ethiopia"] * len(SUBNATIONALS) + ["Nigeria"],
+                "targeted_ghi": ["no", "yes", "no", "yes"],
+            }
+        ).to_csv(path)
+        monkeypatch.setattr(treatment, "SQLNS_TARGETING_GHI", path)
+
+    def test_national_artifact_raises(self) -> None:
+        with pytest.raises(ValueError, match="The artifact holds national data."):
+            treatment._load_targeted_ghi(
+                _builder(NATIONAL_ARTIFACT, child_scenario=self.TARGETED_SCENARIO)
+            )
+
+    def test_returns_whether_each_subnational_is_covered(self, write_ghi: None) -> None:
+        ghi = treatment._load_targeted_ghi(
+            _builder(SUBNATIONAL_ARTIFACT, "All", self.TARGETED_SCENARIO)
+        )
+
+        assert ghi == {"Addis Ababa": False, "Afar": True, "Amhara": False}
+
+
+class TestSQLNSCoverage:
+    # The last age that SQ-LNS covers, and an age past the coverage window.
+    COVERED_AGE = data_values.SQ_LNS.COVERAGE_END_AGE
+    RECEIVED_AGE = data_values.SQ_LNS.COVERAGE_END_AGE + 0.5
+
+    @staticmethod
+    def _coverage(is_targeted: bool, columns: dict[str, list]) -> list[str]:
+        """Return the SQ-LNS coverage of simulants with full coverage propensity."""
+        component = treatment.SQLNSTreatment()
+        component.coverage_value = 1
+        component.is_targeted = is_targeted
+        component.targeted_ghi = {"Addis Ababa": False, "Afar": True}
+        pop = pd.DataFrame(columns)
+        pop[component.propensity_name] = 0.5
+        component._population_view = SimpleNamespace(get=lambda index, column: pop[column])
+        return component.get_current_coverage(pop.index).tolist()
+
+    def test_untargeted_ignores_subnational(self) -> None:
+        ages = [self.COVERED_AGE, self.COVERED_AGE, self.RECEIVED_AGE]
+        coverage = self._coverage(False, {"age": ages})
+
+        assert coverage == ["covered", "covered", "received"]
+
+    def test_targeted_covers_targeted_subnationals_only(self) -> None:
+        ages = [self.COVERED_AGE, self.COVERED_AGE, self.RECEIVED_AGE]
+        subnationals = ["Afar", "Addis Ababa", "Addis Ababa"]
+        coverage = self._coverage(True, {"age": ages, "subnational": subnationals})
+
+        assert coverage == ["covered", "uncovered", "received"]

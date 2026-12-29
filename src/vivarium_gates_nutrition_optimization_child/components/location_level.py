@@ -16,6 +16,9 @@ simulation runs for:
 
 """
 
+from pathlib import Path
+
+import pandas as pd
 from vivarium.artifact import ArtifactException
 from vivarium.engine.framework.engine import Builder
 
@@ -27,6 +30,30 @@ ALL_SUBNATIONALS = "All"
 def load_subnational_locations(builder: Builder) -> list[str]:
     """Return the GBD names of the subnationals of a subnational artifact."""
     return list(builder.data.load(data_keys.SUBNATIONAL_LOCATIONS))
+
+
+def read_subnational_rows(builder: Builder, path: Path, location: str) -> pd.DataFrame:
+    """Return the rows of a file with one row per subnational, for one country.
+
+    The file has a ``national_location`` column and a ``location`` column of
+    subnational names.
+
+    Raises
+    ------
+    ValueError
+        If the file does not have rows for exactly the subnationals of the artifact.
+    """
+    rows = pd.read_csv(path)
+    rows = rows[rows["national_location"] == location]
+    subnationals = set(load_subnational_locations(builder))
+    in_file = set(rows["location"])
+    if in_file != subnationals:
+        raise ValueError(
+            f"{path} does not match the subnationals of the artifact for {location}. "
+            f"Missing from the file: {sorted(subnationals - in_file)}. "
+            f"Missing from artifact: {sorted(in_file - subnationals)}."
+        )
+    return rows
 
 
 def get_subnational(builder: Builder) -> str | None:

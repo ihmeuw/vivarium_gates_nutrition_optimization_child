@@ -24,6 +24,7 @@ from vivarium_gates_nutrition_optimization_child.components.location_level impor
     ALL_SUBNATIONALS,
     get_subnational,
     load_subnational_locations,
+    read_subnational_rows,
 )
 from vivarium_gates_nutrition_optimization_child.constants import data_keys
 from vivarium_gates_nutrition_optimization_child.constants.paths import (
@@ -49,16 +50,7 @@ def _load_subnational_shares(builder: Builder, location: str) -> pd.DataFrame:
         If the share file does not have rows for exactly the subnationals of the
         artifact.
     """
-    shares = pd.read_csv(SUBNATIONAL_PERCENTAGES)
-    shares = shares[shares["national_location"] == location]
-    subnationals = set(load_subnational_locations(builder))
-    in_file = set(shares["location"])
-    if in_file != subnationals:
-        raise ValueError(
-            f"{SUBNATIONAL_PERCENTAGES} does not match the subnationals of the artifact "
-            f"for {location}. Missing from the file: {sorted(subnationals - in_file)}. "
-            f"Missing from artifact: {sorted(in_file - subnationals)}."
-        )
+    shares = read_subnational_rows(builder, SUBNATIONAL_PERCENTAGES, location)
     return shares[["location", "percent_in_location"]]
 
 
