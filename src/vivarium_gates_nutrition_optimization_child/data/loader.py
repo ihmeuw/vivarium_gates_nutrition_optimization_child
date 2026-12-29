@@ -96,7 +96,6 @@ NATIONAL_LEVEL_DATA_KEYS = [
     data_keys.LBWSG.EXPOSURE,
     data_keys.LBWSG.RELATIVE_RISK,
     data_keys.LBWSG.RELATIVE_RISK_INTERPOLATOR,
-    data_keys.LBWSG.PAF,
     data_keys.AFFECTED_UNMODELED_CAUSES.URI_CSMR,
     data_keys.AFFECTED_UNMODELED_CAUSES.OTITIS_MEDIA_CSMR,
     data_keys.AFFECTED_UNMODELED_CAUSES.MENINGITIS_CSMR,
@@ -1580,16 +1579,20 @@ def load_lbwsg_interpolated_rr(
 
 
 def load_lbwsg_paf(
-    key: str, location: str, years: Optional[Union[int, str, List[int]]] = None
+    key: str,
+    location: Union[str, List[int]],
+    years: Optional[Union[int, str, List[int]]] = None,
 ) -> pd.DataFrame:
     if key != data_keys.LBWSG.PAF:
         raise ValueError(f"Unrecognized key {key}")
 
-    output_path = lbwsg_paf_results.get_output_path(location)
+    country = utility_data.get_location_name(get_national_location_id(location))
+    level = location_level(location)
+    output_path = lbwsg_paf_results.get_output_path(country, level)
     if not output_path.exists():
         raise FileNotFoundError(
-            f"No LBWSG PAF simulation output for {location} at {output_path}. Run "
-            "data/lbwsg_paf.yaml for this location as described in the README."
+            f"No {level} LBWSG PAF simulation output for {country} at {output_path}. "
+            f"Run data/lbwsg_paf.yaml on the {level} artifact as described in the README."
         )
     return lbwsg_paf_results.format_lbwsg_paf(pd.read_parquet(output_path))
 

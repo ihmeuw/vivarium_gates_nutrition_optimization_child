@@ -43,7 +43,11 @@ CGF_PAFS_DIR = {
     _NATIONAL: CLUSTER_BASE_DIR / "raw_data/cgf_pafs" / _NATIONAL,
     _SUBNATIONAL: CLUSTER_BASE_DIR / "raw_data/cgf_pafs" / _SUBNATIONAL,
 }
+# The outputs of the LBWSG PAF simulation, which the artifact build reads.
+LBWSG_PAF_OUTPUT_DIR = {
+    _NATIONAL: BASE_DIR / "data/lbwsg_paf_outputs" / _NATIONAL,
+    _SUBNATIONAL: BASE_DIR / "data/lbwsg_paf_outputs" / _SUBNATIONAL,
+}
 
-LBWSG_PAF_OUTPUT_DIR = BASE_DIR / "data/lbwsg_paf_outputs"
 SUBNATIONAL_PERCENTAGES = RAW_DATA_DIR / "subnational_percentages.csv"
 SQLNS_TARGETING_GHI = RAW_DATA_DIR / "sqlns_targeting_ghi.csv"

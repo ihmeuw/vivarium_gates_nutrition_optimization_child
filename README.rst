@@ -217,12 +217,13 @@ Regenerating the LBWSG PAFs
 ---------------------------
 
 The artifact's LBWSG PAF key is read from
-``src/vivarium_gates_nutrition_optimization_child/data/lbwsg_paf_outputs/<location>.parquet``.
-These files come from the ``data/lbwsg_paf.yaml`` simulation. It places a
-cohort aged 0 to 14 days on a fixed grid of birth weight and gestational age
-inside each LBWSG category and computes PAF = (E[RR] - 1) / E[RR] for each sex
-and neonatal age group, weighting the categories by the artifact's LBWSG
-exposure for that sex and age group.
+``src/vivarium_gates_nutrition_optimization_child/data/lbwsg_paf_outputs/<LEVEL>/<location>.parquet``,
+where ``<LEVEL>`` is the level of the artifact that the simulation ran on (``national``
+or ``subnational``). These files come from the ``data/lbwsg_paf.yaml`` simulation.
+It places a cohort aged 0 to 14 days on a fixed grid of birth weight and gestational
+age inside each LBWSG category and computes PAF = (E[RR] - 1) / E[RR] for each sex
+and neonatal age group, weighting the categories by the artifact's LBWSG exposure
+for that sex and age group.
 
 To regenerate a location's PAFs, run the simulation on the location's artifact
 from the simulation environment on the cluster::
@@ -233,8 +234,8 @@ from the simulation environment on the cluster::
 
 The branches file runs input draws 0 to 249 with one seed. When psimulate
 finishes it prints the run's results directory. Write that run's PAFs to the
-location's tracked file, then commit the file. The location is read from the
-artifact the run used::
+location's tracked file, then commit the file. The location and its level are
+read from the artifact the run used::
 
    python -m vivarium_gates_nutrition_optimization_child.data.lbwsg_paf_results <RESULTS_DIR>
 
