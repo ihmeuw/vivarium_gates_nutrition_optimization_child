@@ -132,7 +132,7 @@ class LBWSGPAFCalculationRiskEffect(LBWSGRiskEffect):
         return 0.0
 
 
-class SubnationalLBWSGRiskEffect(LBWSGRiskEffect):
+class LBWSGRiskEffectWithFilledPAF(LBWSGRiskEffect):
     """LBWSGRiskEffect whose calibration PAF is filled onto the shared PAF grid.
 
     Use in place of ``LBWSGRiskEffect`` where LBWSG shares a target rate with
