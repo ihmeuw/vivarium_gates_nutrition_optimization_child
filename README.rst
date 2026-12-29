@@ -152,9 +152,14 @@ simulation checks it at setup.
 
 A subnational artifact lists its subnationals in its ``population.subnational_locations`` key.
 
-The simulation will run in one location at a time, enter the country you wish to 
-run the simulation for in your call. Currently only Ethiopia is supported. 
-The country name should be in lower case, for example 'ethiopia'.
+The births come from a maternal model run. ``input_data.fertility_input_data_paths``
+in the model spec maps each lowercase country name to the ``child_data`` folder of
+that run. The simulation reads the entry for the country of the artifact, so a run
+with ``-i`` needs no other change. When the maternal model is run again, update the
+country's entry.
+
+The simulation runs one country at a time: the country of the artifact. Artifact
+file names use the lowercase country name, for example ``ethiopia.hdf``.
 
 The ``-vvv`` flag will log verbosely, so you will get log messages every time
 step. For more ways to run simulations, see the tutorials at
