@@ -29,7 +29,7 @@ def model_spec(tmp_path: Path) -> Path:
         / "src"
         / "vivarium_gates_nutrition_optimization_child"
         / "model_specifications"
-        / "nutrition_optimization_child.yaml"
+        / "model_spec.yaml"
     )
     with open(model_spec_path, "r") as file:
         ms = yaml.safe_load(file)
