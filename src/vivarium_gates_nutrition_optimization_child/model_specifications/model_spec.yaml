@@ -58,7 +58,7 @@ components:
 
 configuration:
     input_data:
-        input_draw_number: 457
+        input_draw_number: 8
         # Artifact can also be defined at runtime using -i flag
         artifact_path: '/mnt/team/simulation_science/pub/models/vivarium_gates_nutrition_optimization_child/artifacts/model20.0/national/ethiopia.hdf'
         # The child_data folder of a maternal model run, for each lowercase country
