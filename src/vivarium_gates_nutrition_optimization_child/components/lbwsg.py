@@ -21,10 +21,12 @@ from vivarium.engine.framework.time import get_time_stamp
 from vivarium.engine.framework.values import Pipeline
 from vivarium.engine.types import LookupTableData
 from vivarium.public_health.causal_factor.utilities import get_exposure_post_processor
+from vivarium.public_health.risks.implementations import (
+    low_birth_weight_and_short_gestation as vph_lbwsg,
+)
 from vivarium.public_health.risks.implementations.low_birth_weight_and_short_gestation import (
     AXES,
     LBWSGRisk,
-    LBWSGRiskEffect,
     Risk,
 )
 from vivarium.public_health.utilities import TargetString
@@ -124,7 +126,7 @@ class LBWSGLineList(LBWSGRisk):
         return self.new_births.loc[index, AXES]
 
 
-class LBWSGPAFCalculationRiskEffect(LBWSGRiskEffect):
+class LBWSGPAFCalculationRiskEffect(vph_lbwsg.LBWSGRiskEffect):
     """Risk effect component for calculating PAFs for LBWSG."""
 
     def get_calibration_constant_data(self, builder: Builder) -> float:
@@ -132,11 +134,12 @@ class LBWSGPAFCalculationRiskEffect(LBWSGRiskEffect):
         return 0.0
 
 
-class LBWSGRiskEffectWithFilledPAF(LBWSGRiskEffect):
-    """LBWSGRiskEffect whose calibration PAF is filled onto the shared PAF grid.
+class LBWSGRiskEffect(vph_lbwsg.LBWSGRiskEffect):
+    """The vivarium_public_health ``LBWSGRiskEffect``, with its calibration PAF
+    filled onto the shared PAF grid.
 
-    Use in place of ``LBWSGRiskEffect`` where LBWSG shares a target rate with
-    the post-neonatal CGF effect (diarrheal/LRI excess mortality) so vph's
+    Use in place of the vivarium_public_health class where LBWSG shares a target
+    rate with the post-neonatal CGF effect (diarrheal/LRI excess mortality) so vph's
     ``raw_union`` can align the two PAFs. On a subnational artifact the fill
     also broadcasts the PAF across the subnationals.
     """

@@ -16,7 +16,7 @@
 - Keep one model spec (``model_spec.yaml``) and one branches file (``branches/scenarios.yaml``), defaulting to the
   national Ethiopia artifact in ``model20.0``
 - Write the LBWSG PAF simulation outputs to ``lbwsg_paf_outputs/national`` or ``lbwsg_paf_outputs/subnational``
-- Rename ``SubnationalLBWSGRiskEffect`` to ``LBWSGRiskEffectWithFilledPAF`` and ``fill_subnational_paf_rows`` to ``fill_paf_rows``
+- Rename ``SubnationalLBWSGRiskEffect`` to ``LBWSGRiskEffect`` and ``fill_subnational_paf_rows`` to ``fill_paf_rows``
 - Delete the unused regional LBWSG PAF specs
 
 **v0.13.7 - 11/24/26**
