@@ -204,11 +204,11 @@ class TestSQLNSCoverage:
     RECEIVED_AGE = data_values.SQ_LNS.COVERAGE_END_AGE + 0.5
 
     @staticmethod
-    def _coverage(is_targeted: bool, columns: dict[str, list]) -> list[str]:
+    def _coverage(target_subnationals: bool, columns: dict[str, list]) -> list[str]:
         """Return the SQ-LNS coverage of simulants with full coverage propensity."""
         component = treatment.SQLNSTreatment()
         component.coverage_value = 1
-        component.is_targeted = is_targeted
+        component.target_subnationals = target_subnationals
         component.targeted_ghi = {"Addis Ababa": False, "Afar": True}
         pop = pd.DataFrame(columns)
         pop[component.propensity_name] = 0.5

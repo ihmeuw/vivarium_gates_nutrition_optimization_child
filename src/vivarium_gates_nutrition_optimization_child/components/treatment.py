@@ -60,10 +60,10 @@ class SQLNSTreatment(Component):
             builder.configuration.intervention.child_scenario
         ]
         self.coverage_value = self.get_coverage_value(builder)
-        self.is_targeted = self.scenario.sqlns_coverage == "targeted"
+        self.target_subnationals = self.scenario.sqlns_coverage == "targeted"
 
         required_resources = [self.propensity_name, "age"]
-        if self.is_targeted:
+        if self.target_subnationals:
             self.targeted_ghi = _load_targeted_ghi(builder)
             required_resources.append("subnational")
 
@@ -199,7 +199,7 @@ class SQLNSTreatment(Component):
             & (data_values.SQ_LNS.COVERAGE_START_AGE <= age)
             & (age <= data_values.SQ_LNS.COVERAGE_END_AGE)
         )
-        if self.is_targeted:
+        if self.target_subnationals:
             subnational = self.population_view.get(index, "subnational")
             covered = covered & subnational.map(self.targeted_ghi)
         received = (propensity < self.coverage_value) & (
