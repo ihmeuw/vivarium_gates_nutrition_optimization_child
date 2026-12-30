@@ -36,8 +36,8 @@ branches:
       sqlns_effect_size: 
         - 'standard'
     population:
-      # null for a national artifact. For a subnational artifact, 'All' or the name of one of its subnationals.
+      # None for a national artifact. For a subnational artifact, 'All' or the name of one of its subnationals.
       subnational:
-        - null
+        - None
     input_data:
       artifact_path: '/mnt/team/simulation_science/pub/models/vivarium_gates_nutrition_optimization_child/artifacts/model20.0/national/ethiopia.hdf'

@@ -141,7 +141,7 @@ simulation checks it at setup.
      - ``population.subnational``
      - Results
    * - National
-     - null (the default)
+     - ``None`` (the default)
      - National
    * - Subnational
      - ``'All'``

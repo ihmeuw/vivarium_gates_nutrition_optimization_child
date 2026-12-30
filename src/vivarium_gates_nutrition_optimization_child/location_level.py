@@ -7,8 +7,9 @@ An artifact holds national or subnational data. Its ``population.location_level`
 key says which. The ``population.subnational`` configuration key says what a
 simulation runs for:
 
-- On a national artifact the key must be null. The results are national, and
-  simulants have no ``subnational`` column.
+- On a national artifact the key must be ``None``. The results are national,
+  and simulants have no ``subnational`` column. YAML reads ``None`` as the
+  string ``'None'``, so the string means the same as Python ``None``.
 - On a subnational artifact the key must be ``'All'`` or the name of one
   subnational of the artifact. With ``'All'`` the simulants are spread over every
   subnational, and the results are national. With a name every simulant is in
@@ -25,6 +26,8 @@ from vivarium.engine.framework.engine import Builder
 from vivarium_gates_nutrition_optimization_child.constants import data_keys, metadata
 
 ALL_SUBNATIONALS = "All"
+# YAML reads ``None`` as this string, not as Python ``None``.
+NO_SUBNATIONAL = "None"
 
 
 def load_subnational_locations(builder: Builder) -> list[str]:
@@ -75,18 +78,20 @@ def get_subnational(builder: Builder) -> str | None:
         names a subnational that the artifact does not hold.
     """
     subnational = builder.configuration.population.subnational
+    if subnational == NO_SUBNATIONAL:
+        subnational = None
     if _load_location_level(builder) == metadata.LOCATION_LEVELS.NATIONAL:
         if subnational is not None:
             raise ValueError(
                 "The artifact holds national data, so population.subnational must be "
-                f"null. It is {subnational!r}."
+                f"None. It is {subnational!r}."
             )
         return None
 
     if subnational is None:
         raise ValueError(
             "The artifact holds subnational data, so population.subnational must be "
-            f"'{ALL_SUBNATIONALS}' or the name of one of its subnationals. It is null."
+            f"'{ALL_SUBNATIONALS}' or the name of one of its subnationals. It is None."
         )
     if subnational != ALL_SUBNATIONALS:
         subnationals = load_subnational_locations(builder)

@@ -55,18 +55,23 @@ class TestGetSubnational:
     def test_national_artifact_with_null(self) -> None:
         assert get_subnational(_builder(NATIONAL_ARTIFACT)) is None
 
+    def test_national_artifact_with_yaml_none(self) -> None:
+        # YAML reads ``None`` as the string 'None'.
+        assert get_subnational(_builder(NATIONAL_ARTIFACT, "None")) is None
+
     @pytest.mark.parametrize("subnational", ["All", "Afar"])
     def test_national_artifact_with_value_raises(self, subnational: str) -> None:
-        with pytest.raises(ValueError, match="holds national data, so .* must be null"):
+        with pytest.raises(ValueError, match="holds national data, so .* must be None"):
             get_subnational(_builder(NATIONAL_ARTIFACT, subnational))
 
     @pytest.mark.parametrize("subnational", ["All", "Afar"])
     def test_subnational_artifact_with_all_or_name(self, subnational: str) -> None:
         assert get_subnational(_builder(SUBNATIONAL_ARTIFACT, subnational)) == subnational
 
-    def test_subnational_artifact_with_null_raises(self) -> None:
-        with pytest.raises(ValueError, match="holds subnational data, .* It is null"):
-            get_subnational(_builder(SUBNATIONAL_ARTIFACT))
+    @pytest.mark.parametrize("subnational", [None, "None"])
+    def test_subnational_artifact_with_null_raises(self, subnational: Optional[str]) -> None:
+        with pytest.raises(ValueError, match="holds subnational data, .* It is None"):
+            get_subnational(_builder(SUBNATIONAL_ARTIFACT, subnational))
 
     def test_subnational_artifact_with_other_name_raises(self) -> None:
         with pytest.raises(ValueError, match="'Sidama', which is not a subnational"):

@@ -33,7 +33,7 @@ from vivarium_gates_nutrition_optimization_child.location_level import (
 
 
 def _add_subnational_configuration(configuration_defaults: Dict[str, Any]) -> Dict[str, Any]:
-    """Add the ``population.subnational`` key, null by default, to population defaults.
+    """Add the ``population.subnational`` key, ``None`` by default, to population defaults.
 
     The ``location_level`` module describes the key.
     """

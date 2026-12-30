@@ -7,7 +7,7 @@
   and check its rows against the artifact's locations
 - Add Kenya as a model location
 - Use the GBD 2023 national input data and archive the GBD 2021 input data in ``archive/gbd_2021``
-- Replace ``intervention.subnational`` with ``population.subnational``: null on a national artifact, and ``'All'``
+- Replace ``intervention.subnational`` with ``population.subnational``: ``None`` on a national artifact, and ``'All'``
   or the name of one subnational on a subnational artifact. A simulation on a national artifact has no subnational column
 - Take the subnationals from the artifact instead of ``metadata.SUBNATIONAL_LOCATION_DICT``, which is removed
 - Read SQ-LNS targeting only for targeted scenarios, and raise an error for targeted SQ-LNS on a national artifact

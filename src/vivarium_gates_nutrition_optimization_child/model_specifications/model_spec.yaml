@@ -91,8 +91,8 @@ configuration:
         initialization_age_min: 0
         initialization_age_max: 5
         untracking_age: 5
-        # null for a national artifact. For a subnational artifact, 'All' or the name of one of its subnationals.
-        subnational: null
+        # None for a national artifact. For a subnational artifact, 'All' or the name of one of its subnationals.
+        subnational: None
 
     intervention:
         child_scenario: 'baseline'
