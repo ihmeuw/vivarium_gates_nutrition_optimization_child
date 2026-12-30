@@ -1,3 +1,24 @@
+**0.14.0 - 12/30/26**
+
+- Build national or subnational artifacts: ``make_artifacts`` requires ``--national`` or ``--subnational``,
+  writes to a ``national`` or ``subnational`` subdirectory, and records the level in ``population.location_level``
+- Record the GBD names of a subnational artifact's subnationals in ``population.subnational_locations``
+- Read each non-artifact input dataset with a national and a subnational version from its ``national`` or ``subnational``
+  folder, and check its rows against the artifact's locations
+- Add Kenya as a model location
+- Use the GBD 2023 national input data and archive the GBD 2021 input data in ``archive/gbd_2021``
+- Replace ``intervention.subnational`` with ``population.subnational``: ``None`` on a national artifact, and ``'All'``
+  or the name of one subnational on a subnational artifact. A simulation on a national artifact has no subnational column
+- Take the subnationals from the artifact instead of ``metadata.SUBNATIONAL_LOCATION_DICT``, which is removed
+- Read SQ-LNS targeting only for targeted scenarios, and raise an error for targeted SQ-LNS on a national artifact
+- Replace ``input_data.fertility_input_data_path`` with ``input_data.fertility_input_data_paths``, a map from each
+  country to its maternal model run. The simulation reads the entry for the country of the artifact
+- Keep one model spec (``model_spec.yaml``) and one branches file (``branches/scenarios.yaml``), defaulting to the
+  national Ethiopia artifact in ``model20.0``
+- Write the LBWSG PAF simulation outputs to ``lbwsg_paf_outputs/national`` or ``lbwsg_paf_outputs/subnational``
+- Rename ``SubnationalLBWSGRiskEffect`` to ``LBWSGRiskEffect`` and ``fill_subnational_paf_rows`` to ``fill_paf_rows``
+- Delete the unused regional LBWSG PAF specs
+
 **v0.13.7 - 11/24/26**
 
  - Add the neonatal zero wasting transition rates for each subnational instead of once for the nation,

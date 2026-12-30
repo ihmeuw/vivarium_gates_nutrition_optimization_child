@@ -19,9 +19,6 @@ from vivarium_gates_nutrition_optimization_child.tools.app_logging import (
 )
 from vivarium_gates_nutrition_optimization_child.utilities import sanitize_location
 
-# The argument that tells this module's __main__ entry point to build national data only.
-NATIONAL_FLAG = "--national"
-
 
 def running_from_cluster() -> bool:
     import vivarium.cluster_tools as vct
@@ -66,10 +63,10 @@ def check_for_existing(
 
 
 def build_single(
-    location: str, output_dir: str, replace_keys: tuple, fetch_subnationals: bool
+    location: str, output_dir: str, replace_keys: tuple, location_level: str
 ) -> None:
     path = Path(output_dir) / f"{sanitize_location(location)}.hdf"
-    build_single_location_artifact(path, location, replace_keys, fetch_subnationals)
+    build_single_location_artifact(path, location, location_level, replace_keys)
 
 
 def build_artifacts(
@@ -78,7 +75,7 @@ def build_artifacts(
     append: bool,
     replace_keys: tuple,
     verbose: int,
-    fetch_subnationals: bool,
+    location_level: str,
     resume: bool = False,
 ) -> None:
     """Main application function for building artifacts.
@@ -100,8 +97,9 @@ def build_artifacts(
         False or if there is no existing artifact at the output location
     verbose
         How noisy the logger should be.
-    fetch_subnationals
-        Whether to fetch subnational data.  If False, only national data.
+    location_level
+        The location level of the artifact data. One of ``metadata.LOCATION_LEVELS``.
+        The artifacts go to a subdirectory of ``output_dir`` named after the level.
     resume
         Resume the previous ``-l all`` build in ``output_dir`` instead of
         starting fresh, rerunning only the locations that did not finish.
@@ -109,7 +107,7 @@ def build_artifacts(
     """
     import vivarium.cluster_tools as vct
 
-    output_dir = Path(output_dir)
+    output_dir = Path(output_dir) / location_level
     vct.mkdir(output_dir, parents=True, exists_ok=True)
 
     on_cluster = running_from_cluster()
@@ -124,15 +122,15 @@ def build_artifacts(
         check_for_existing(output_dir, location, append, replace_keys)
 
     if location in metadata.LOCATIONS:
-        build_single(location, output_dir, replace_keys, fetch_subnationals)
+        build_single(location, output_dir, replace_keys, location_level)
     elif location == "all":
         if on_cluster:
             # parallel build when on cluster
-            build_all_artifacts(output_dir, verbose, fetch_subnationals, resume=resume)
+            build_all_artifacts(output_dir, verbose, location_level, resume=resume)
         else:
             # serial build when not on cluster
             for loc in metadata.LOCATIONS:
-                build_single(loc, output_dir, replace_keys, fetch_subnationals)
+                build_single(loc, output_dir, replace_keys, location_level)
     else:
         raise ValueError(
             f'Location must be one of {metadata.LOCATIONS} or the string "all". '
@@ -162,7 +160,7 @@ def _resolve_workflow_name(output_dir: Path, resume: bool) -> str:
 
 
 def build_all_artifacts(
-    output_dir: Path, verbose: int, fetch_subnationals: bool, resume: bool = False
+    output_dir: Path, verbose: int, location_level: str, resume: bool = False
 ) -> None:
     """Build artifacts for all locations in parallel via a Jobmon workflow.
 
@@ -176,8 +174,8 @@ def build_all_artifacts(
         The directory where the artifacts will be built.
     verbose
         How noisy the logger should be.
-    fetch_subnationals
-        Whether to fetch subnational data.  If False, only national data.
+    location_level
+        The location level of the artifact data. One of ``metadata.LOCATION_LEVELS``.
     resume
         Resume the previous build in ``output_dir`` (matched via the workflow name
         recorded there) instead of starting fresh, rerunning only the locations
@@ -199,14 +197,13 @@ def build_all_artifacts(
 
     python = sys.executable
     this_file = Path(__file__).resolve()
-    national_flag = "" if fetch_subnationals else f" {NATIONAL_FLAG}"
     build_commands: dict[str, str] = {}
     for location in metadata.LOCATIONS:
         location_cleaned = sanitize_location(location)
         artifact_path = output_dir / f"{location_cleaned}.hdf"
         build_commands[
             f"{location_cleaned}_artifact"
-        ] = f'{python} {this_file} "{artifact_path}" "{location}"{national_flag}'
+        ] = f'{python} {this_file} "{artifact_path}" "{location}" {location_level}'
 
     native_specification = NativeSpecification(
         job_name="make_artifacts",
@@ -245,8 +242,8 @@ def build_all_artifacts(
 def build_single_location_artifact(
     path: str | Path,
     location: str,
+    location_level: str,
     replace_keys: tuple = (),
-    fetch_subnationals: bool = True,
     log_to_file: bool = False,
 ) -> None:
     """Builds an artifact for a single location.
@@ -257,11 +254,11 @@ def build_single_location_artifact(
     location
         The location to build the artifact for.  Must be one of the locations
         specified in the project globals.
+    location_level
+        The location level of the artifact data. One of ``metadata.LOCATION_LEVELS``.
     replace_keys
         A list of keys to replace in the artifact. Is ignored if append is
         False or if there is no existing artifact at the output location
-    fetch_subnationals
-        Whether to fetch subnational data.  If False, only national data.
     log_to_file
         Whether we should write the application logs to a file.
     Note
@@ -282,14 +279,14 @@ def build_single_location_artifact(
     from vivarium_gates_nutrition_optimization_child.data import builder
 
     logger.info(f"Building artifact for {location} at {str(path)}.")
-    artifact = builder.open_artifact(path, location)
+    artifact = builder.open_artifact(path, location, location_level)
 
     for key_group in data_keys.MAKE_ARTIFACT_KEY_GROUPS:
         logger.info(f"Loading and writing {key_group.log_name} data")
         for key in key_group:
             logger.info(f"   - Loading and writing {key} data")
             builder.load_and_write_data(
-                artifact, key, location, key in replace_keys, fetch_subnationals
+                artifact, key, location, key in replace_keys, location_level
             )
 
     logger.info(f"**Done building -- {location}**")
@@ -298,10 +295,11 @@ def build_single_location_artifact(
 if __name__ == "__main__":
     artifact_path = sys.argv[1]
     artifact_location = sys.argv[2]
+    artifact_location_level = sys.argv[3]
 
     build_single_location_artifact(
         path=artifact_path,
         location=artifact_location,
-        fetch_subnationals=NATIONAL_FLAG not in sys.argv[3:],
+        location_level=artifact_location_level,
         log_to_file=True,
     )

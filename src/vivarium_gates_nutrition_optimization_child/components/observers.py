@@ -14,9 +14,6 @@ from vivarium.public_health.results.stratification import (
 )
 
 from vivarium_gates_nutrition_optimization_child.constants import data_keys, data_values
-from vivarium_gates_nutrition_optimization_child.constants.metadata import (
-    SUBNATIONAL_LOCATION_DICT,
-)
 
 
 class ResultsStratifier(ResultsStratifier_):
@@ -111,13 +108,13 @@ class ResultsStratifier(ResultsStratifier_):
         #     is_vectorized=True,
         #     requires_attributes=["birth_weight_status"],
         # )
-        # location = builder.data.load("population.location")
-        # builder.results.register_stratification(
-        #     "subnational",
-        #     SUBNATIONAL_LOCATION_DICT[location],
-        #     is_vectorized=True,
-        #     requires_attributes=["subnational"],
-        # )
+        # if get_subnational(builder) is not None:
+        #     builder.results.register_stratification(
+        #         "subnational",
+        #         load_subnational_locations(builder),
+        #         is_vectorized=True,
+        #         requires_attributes=["subnational"],
+        #     )
 
     ###########################
     # Stratifications Details #

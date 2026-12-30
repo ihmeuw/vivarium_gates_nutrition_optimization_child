@@ -26,7 +26,13 @@ from vivarium_gates_nutrition_optimization_child.tools import (
     "--national",
     "build_national",
     is_flag=True,
-    help="Build artifacts at national level data instead of at the default subnational level.",
+    help="Build artifacts with national data. Pass this or --subnational.",
+)
+@click.option(
+    "--subnational",
+    "build_subnational",
+    is_flag=True,
+    help="Build artifacts with subnational data. Pass this or --national.",
 )
 @click.option(
     "-o",
@@ -34,7 +40,10 @@ from vivarium_gates_nutrition_optimization_child.tools import (
     default=str(paths.ARTIFACT_ROOT),
     show_default=True,
     type=click.Path(),
-    help="Specify an output directory. Directory must exist.",
+    help=(
+        "Specify an output directory. The artifacts go to its 'national' or "
+        "'subnational' subdirectory."
+    ),
 )
 @click.option(
     "-a", "--append", is_flag=True, help="Append to the artifact instead of overwriting."
@@ -64,9 +73,15 @@ def make_artifacts(
     verbose: int,
     with_debugger: bool,
     build_national: bool,
+    build_subnational: bool,
 ) -> None:
-    # This is a flag for national level data but we want default to be to write subnational data
-    fetch_subnationals = not build_national
+    if build_national == build_subnational:
+        raise click.UsageError("Pass exactly one of --national and --subnational.")
+    location_level = (
+        metadata.LOCATION_LEVELS.NATIONAL
+        if build_national
+        else metadata.LOCATION_LEVELS.SUBNATIONAL
+    )
     configure_logging_to_terminal(verbose)
     main = handle_exceptions(build_artifacts, logger, with_debugger=with_debugger)
     main(
@@ -75,6 +90,6 @@ def make_artifacts(
         append or replace_keys,
         replace_keys,
         verbose,
-        fetch_subnationals,
+        location_level,
         resume,
     )

@@ -16,7 +16,31 @@ from vivarium.engine.framework.engine import Builder
 from vivarium.engine.framework.event import Event
 from vivarium.public_health import utilities
 
+from vivarium_gates_nutrition_optimization_child.constants import data_keys
+from vivarium_gates_nutrition_optimization_child.utilities import sanitize_location
+
 PREGNANCY_DURATION = pd.Timedelta(days=9 * utilities.DAYS_PER_MONTH)
+
+
+def _get_fertility_data_directory(builder: Builder) -> Path:
+    """Return the maternal-run output folder for the artifact's country.
+
+    ``input_data.fertility_input_data_paths`` maps each lowercase country name to
+    the ``results`` folder of a maternal model run.
+
+    Raises
+    ------
+    ValueError
+        If the mapping has no entry for the artifact's country.
+    """
+    country = sanitize_location(builder.data.load(data_keys.POPULATION.LOCATION))
+    paths = builder.configuration.input_data.fertility_input_data_paths.to_dict()
+    if country not in paths:
+        raise ValueError(
+            f"input_data.fertility_input_data_paths has no entry for {country}, the "
+            f"country of the artifact. It has entries for {sorted(paths)}."
+        )
+    return Path(paths[country])
 
 
 class FertilityLineList(Component):
@@ -42,7 +66,7 @@ class FertilityLineList(Component):
         """
         Method to load existing fertility data to use as birth records.
         """
-        data_directory = Path(builder.configuration.input_data.fertility_input_data_path)
+        data_directory = _get_fertility_data_directory(builder)
         scenario = builder.configuration.intervention.maternal_scenario
         draw = builder.configuration.input_data.input_draw_number
         seed = builder.configuration.randomness.random_seed

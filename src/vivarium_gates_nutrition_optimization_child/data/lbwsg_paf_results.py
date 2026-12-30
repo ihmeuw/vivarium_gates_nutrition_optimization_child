@@ -21,7 +21,7 @@ from vivarium_gates_nutrition_optimization_child.utilities import sanitize_locat
 
 LBWSG_PAF_MEASURE = "calculated_lbwsg_paf_on_cause.diarrheal_diseases.excess_mortality_rate"
 
-# The artifact's age bins, which fill_subnational_paf_rows joins on exactly.
+# The artifact's age bins, which fill_paf_rows joins on exactly.
 NEONATAL_AGE_BOUNDS = {
     "early_neonatal": (0.0, 0.01917808),
     "late_neonatal": (0.01917808, 0.07671233),
@@ -32,9 +32,20 @@ STRATA_COLUMNS = ["age_group", "sex", "input_draw"]
 PAF_INDEX_COLUMNS = ["sex", "age_start", "age_end", "year_start", "year_end"]
 
 
-def get_output_path(location: str) -> Path:
-    """Return the tracked LBWSG PAF simulation output for a location."""
-    return paths.LBWSG_PAF_OUTPUT_DIR / f"{sanitize_location(location)}.parquet"
+def get_output_path(location: str, location_level: str) -> Path:
+    """Return the tracked LBWSG PAF simulation output for a country at a location level.
+
+    Parameters
+    ----------
+    location
+        The country name.
+    location_level
+        The location level of the artifact the simulation ran on: one of
+        ``metadata.LOCATION_LEVELS``.
+    """
+    return (
+        paths.LBWSG_PAF_OUTPUT_DIR[location_level] / f"{sanitize_location(location)}.parquet"
+    )
 
 
 def collect_paf_results(results_dir: Union[str, Path]) -> pd.DataFrame:
@@ -143,23 +154,35 @@ def format_lbwsg_paf(results: pd.DataFrame) -> pd.DataFrame:
     return paf.set_index(PAF_INDEX_COLUMNS)[metadata.ARTIFACT_COLUMNS].sort_index()
 
 
-def get_run_location(results_dir: Union[str, Path]) -> str:
-    """Return the location of the artifact a psimulate run used."""
+def _load_run_artifact(results_dir: Union[str, Path]) -> Artifact:
+    """Return the artifact a psimulate run used."""
     with open(Path(results_dir).parent / "model_specification.yaml") as file:
         specification = yaml.safe_load(file)
-    artifact_path = specification["configuration"]["input_data"]["artifact_path"]
-    return Artifact(artifact_path).load(data_keys.POPULATION.LOCATION)
+    return Artifact(specification["configuration"]["input_data"]["artifact_path"])
+
+
+def get_run_location(results_dir: Union[str, Path]) -> str:
+    """Return the location of the artifact a psimulate run used."""
+    return _load_run_artifact(results_dir).load(data_keys.POPULATION.LOCATION)
+
+
+def get_run_location_level(results_dir: Union[str, Path]) -> str:
+    """Return the location level of the artifact a psimulate run used."""
+    return _load_run_artifact(results_dir).load(data_keys.LOCATION_LEVEL)
 
 
 def main() -> None:
-    """Write a psimulate run's PAF results to its location's tracked output file."""
+    """Write a psimulate run's PAF results to the tracked output file of its location
+    and location level."""
     parser = argparse.ArgumentParser(description=main.__doc__)
     parser.add_argument("results_dir", help="the 'results' directory of the psimulate run")
     args = parser.parse_args()
 
     results = collect_paf_results(args.results_dir)
     format_lbwsg_paf(results)
-    output_path = get_output_path(get_run_location(args.results_dir))
+    output_path = get_output_path(
+        get_run_location(args.results_dir), get_run_location_level(args.results_dir)
+    )
     output_path.parent.mkdir(parents=True, exist_ok=True)
     results.to_parquet(output_path, index=False)
     print(f"Wrote {len(results)} rows to {output_path}")

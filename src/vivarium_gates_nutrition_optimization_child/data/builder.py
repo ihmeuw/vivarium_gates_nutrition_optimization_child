@@ -16,14 +16,14 @@ import pandas as pd
 from loguru import logger
 from vivarium.artifact import Artifact, EntityKey
 
-from vivarium_gates_nutrition_optimization_child.constants import data_keys
+from vivarium_gates_nutrition_optimization_child.constants import data_keys, metadata
 from vivarium_gates_nutrition_optimization_child.data import loader
 from vivarium_gates_nutrition_optimization_child.data.utilities import (
     rename_subnational_level,
 )
 
 
-def open_artifact(output_path: Path, location: str) -> Artifact:
+def open_artifact(output_path: Path, location: str, location_level: str) -> Artifact:
     """Creates or opens an artifact at the output path.
 
     Parameters
@@ -32,12 +32,28 @@ def open_artifact(output_path: Path, location: str) -> Artifact:
         Fully resolved path to the artifact file.
     location
         Proper GBD location name represented by the artifact.
+    location_level
+        The location level of the artifact data. One of ``metadata.LOCATION_LEVELS``.
 
     Returns
     -------
         A new artifact.
 
+    Raises
+    ------
+    ValueError
+        If ``location_level`` is not a known level, if the artifact at
+        ``output_path`` already holds data at another level, if a subnational
+        location has no subnationals, or if a subnational artifact holds other
+        subnationals.
+
     """
+    if location_level not in metadata.LOCATION_LEVELS:
+        raise ValueError(
+            f"Location level must be one of {list(metadata.LOCATION_LEVELS)}. "
+            f"You specified {location_level}."
+        )
+
     if not output_path.exists():
         logger.debug(f"Creating artifact at {str(output_path)}.")
     else:
@@ -45,15 +61,41 @@ def open_artifact(output_path: Path, location: str) -> Artifact:
 
     artifact = Artifact(output_path)
 
-    key = data_keys.METADATA_LOCATIONS
-    if key not in artifact:
-        artifact.write(key, [location])
+    locations_key = data_keys.METADATA_LOCATIONS
+    if locations_key not in artifact:
+        artifact.write(locations_key, [location])
+
+    location_level_key = data_keys.LOCATION_LEVEL
+    if location_level_key not in artifact:
+        artifact.write(location_level_key, location_level)
+    elif artifact.load(location_level_key) != location_level:
+        raise ValueError(
+            f"The artifact at {output_path} holds {artifact.load(location_level_key)} data. "
+            f"It cannot take {location_level} data."
+        )
+
+    if location_level == metadata.LOCATION_LEVELS.SUBNATIONAL:
+        subnationals = loader.fetch_subnational_names(location)
+        if not subnationals:
+            raise ValueError(f"{location} has no subnational locations.")
+        subnationals_key = data_keys.SUBNATIONAL_LOCATIONS
+        if subnationals_key not in artifact:
+            artifact.write(subnationals_key, subnationals)
+        elif artifact.load(subnationals_key) != subnationals:
+            in_artifact = set(artifact.load(subnationals_key))
+            raise ValueError(
+                f"The artifact at {output_path} holds other subnational locations than "
+                f"GBD has for {location} now. "
+                f"Only in GBD: {sorted(set(subnationals) - in_artifact)}. "
+                f"Only in the artifact: {sorted(in_artifact - set(subnationals))}. "
+                "Rebuild it."
+            )
 
     return artifact
 
 
 def load_and_write_data(
-    artifact: Artifact, key: str, location: str, replace: bool, fetch_subnationals: bool
+    artifact: Artifact, key: str, location: str, replace: bool, location_level: str
 ):
     """Loads data and writes it to the artifact if not already present.
 
@@ -68,12 +110,15 @@ def load_and_write_data(
         write to.
     replace
         Flag which determines whether to overwrite existing data
+    location_level
+        The location level of the data to load. One of ``metadata.LOCATION_LEVELS``.
 
     """
     if key in artifact and not replace:
         logger.debug(f"Data for {key} already in artifact.  Skipping...")
     else:
         logger.debug(f"Loading data for {key} for location {location}.")
+        fetch_subnationals = location_level == metadata.LOCATION_LEVELS.SUBNATIONAL
         data = loader.get_data(key, location, fetch_subnationals)
         if isinstance(data, pd.DataFrame) and ("location" in data.index.names):
             data = rename_subnational_level(data)

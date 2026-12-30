@@ -36,10 +36,11 @@ configuration:
         initialization_age_min: 0
         initialization_age_max: 0.03835616 # 14 days
         untracking_age: 0.03835616 # 14 days
+        # None for a national artifact. For a subnational artifact, 'All' or the name of one of its subnationals.
+        subnational: None
 
     intervention:
         scenario: 'baseline'
-        subnational: 'All'
 
     stratification:
         default:

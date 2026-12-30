@@ -14,6 +14,7 @@ from vivarium_gates_nutrition_optimization_child.data.lbwsg_paf_results import (
     format_lbwsg_paf,
     get_output_path,
     get_run_location,
+    get_run_location_level,
 )
 
 STRATA = list(itertools.product(["early_neonatal", "late_neonatal"], ["Female", "Male"]))
@@ -139,23 +140,44 @@ def test_collect_raises_without_results(tmp_path: Path) -> None:
         collect_paf_results(tmp_path)
 
 
-def test_run_location_comes_from_the_run_artifact(tmp_path: Path) -> None:
+@pytest.mark.parametrize("level", metadata.LOCATION_LEVELS)
+def test_run_location_and_level_come_from_the_run_artifact(
+    tmp_path: Path, level: str
+) -> None:
     artifact_path = tmp_path / "some_copy.hdf"
-    Artifact(str(artifact_path)).write("population.location", "Ethiopia")
+    artifact = Artifact(str(artifact_path))
+    artifact.write("population.location", "Ethiopia")
+    artifact.write("population.location_level", level)
     run_dir = tmp_path / "run"
     (run_dir / "results").mkdir(parents=True)
     specification = {"configuration": {"input_data": {"artifact_path": str(artifact_path)}}}
     (run_dir / "model_specification.yaml").write_text(yaml.safe_dump(specification))
 
     assert get_run_location(run_dir / "results") == "Ethiopia"
+    assert get_run_location_level(run_dir / "results") == level
 
 
-def test_output_path_uses_the_sanitized_location() -> None:
-    assert get_output_path("Ethiopia") == paths.LBWSG_PAF_OUTPUT_DIR / "ethiopia.parquet"
+@pytest.mark.parametrize("level", metadata.LOCATION_LEVELS)
+def test_output_path_uses_the_level_and_the_sanitized_location(level: str) -> None:
+    assert get_output_path("Ethiopia", level) == (
+        paths.LBWSG_PAF_OUTPUT_DIR[level] / "ethiopia.parquet"
+    )
+
+
+def test_output_paths_differ_by_level() -> None:
+    assert (
+        len({get_output_path("Ethiopia", level) for level in metadata.LOCATION_LEVELS}) == 2
+    )
 
 
 @pytest.mark.parametrize(
-    "output_file", sorted(paths.LBWSG_PAF_OUTPUT_DIR.glob("*.parquet")), ids=lambda p: p.stem
+    "output_file",
+    sorted(
+        file
+        for output_dir in paths.LBWSG_PAF_OUTPUT_DIR.values()
+        for file in output_dir.glob("*.parquet")
+    ),
+    ids=lambda p: f"{p.parent.name}/{p.stem}",
 )
 def test_tracked_outputs_format_as_the_artifact_key(output_file: Path) -> None:
     paf = format_lbwsg_paf(pd.read_parquet(output_file))

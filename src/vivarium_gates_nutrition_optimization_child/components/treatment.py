@@ -16,18 +16,43 @@ from vivarium_gates_nutrition_optimization_child.constants import (
 from vivarium_gates_nutrition_optimization_child.constants.paths import (
     SQLNS_TARGETING_GHI,
 )
+from vivarium_gates_nutrition_optimization_child.location_level import (
+    get_subnational,
+    read_subnational_rows,
+)
+
+
+def _load_targeted_ghi(builder: Builder) -> dict[str, bool]:
+    """Return whether targeted SQ-LNS covers each subnational of the artifact.
+
+    Raises
+    ------
+    ValueError
+        If the artifact holds national data, or if the targeting file does not
+        have rows for exactly the subnationals of the artifact.
+    """
+    if get_subnational(builder) is None:
+        raise ValueError(
+            f"The {builder.configuration.intervention.child_scenario} scenario targets "
+            "SQ-LNS by subnational, so it needs a subnational artifact. The artifact "
+            "holds national data."
+        )
+    location = builder.data.load(data_keys.POPULATION.LOCATION)
+    ghi = read_subnational_rows(builder, SQLNS_TARGETING_GHI, location)
+    return dict(zip(ghi["location"], ghi["targeted_ghi"] == "yes"))
 
 
 class SQLNSTreatment(Component):
-    """Manages SQ-LNS prevention"""
+    """Manages SQ-LNS prevention.
+
+    Targeted SQ-LNS covers only the subnationals that the targeting file marks,
+    so it needs a subnational artifact.
+    """
 
     def __init__(self):
         super().__init__()
         self.propensity_name = data_values.SQ_LNS.PROPENSITY_NAME
         self.coverage_name = data_values.SQ_LNS.COVERAGE_NAME
-        self.sqlns_targeted_ghi = pd.read_csv(SQLNS_TARGETING_GHI)[
-            ["location", "targeted_ghi"]
-        ]
 
     def setup(self, builder: Builder):
         self.randomness = builder.randomness.get_stream(f"initial_{self.name}_propensity")
@@ -35,14 +60,20 @@ class SQLNSTreatment(Component):
             builder.configuration.intervention.child_scenario
         ]
         self.coverage_value = self.get_coverage_value(builder)
+        self.target_subnationals = self.scenario.sqlns_coverage == "targeted"
+
+        required_resources = [self.propensity_name, "age"]
+        if self.target_subnationals:
+            self.targeted_ghi = _load_targeted_ghi(builder)
+            required_resources.append("subnational")
 
         builder.value.register_attribute_producer(
             self.coverage_name,
             source=self.get_current_coverage,
-            required_resources=[self.propensity_name, "age", "subnational"],
+            required_resources=required_resources,
             description=(
                 "Each simulant's SQ-LNS coverage status (uncovered, covered or received) "
-                "from propensity, age and subnational targeting"
+                "from propensity, age and, for targeted SQ-LNS, subnational"
             ),
         )
 
@@ -158,26 +189,21 @@ class SQLNSTreatment(Component):
         )
 
     def get_current_coverage(self, index: pd.Index) -> pd.Series:
-        pop = self.population_view.get(index, ["age", "subnational"])
+        age = self.population_view.get(index, "age")
         propensity = self.population_view.get(index, self.propensity_name)
-        # Targeted ghi will be yes if we want to have similuants covered for specific subnationals
-        ghi = pd.Series(
-            data=self.sqlns_targeted_ghi["targeted_ghi"].to_list(),
-            index=self.sqlns_targeted_ghi["location"].to_list(),
-        ).to_dict()
-        pop["targeted_ghi"] = pop["subnational"].map(ghi)
 
         coverage = pd.Series("uncovered", index=index)
 
         covered = (
             (propensity < self.coverage_value)
-            & (data_values.SQ_LNS.COVERAGE_START_AGE <= pop["age"])
-            & (pop["age"] <= data_values.SQ_LNS.COVERAGE_END_AGE)
+            & (data_values.SQ_LNS.COVERAGE_START_AGE <= age)
+            & (age <= data_values.SQ_LNS.COVERAGE_END_AGE)
         )
-        if self.scenario.sqlns_coverage == "targeted":
-            covered = covered & (pop["targeted_ghi"] == "yes")
+        if self.target_subnationals:
+            subnational = self.population_view.get(index, "subnational")
+            covered = covered & subnational.map(self.targeted_ghi)
         received = (propensity < self.coverage_value) & (
-            data_values.SQ_LNS.COVERAGE_END_AGE < pop["age"]
+            data_values.SQ_LNS.COVERAGE_END_AGE < age
         )
 
         coverage[covered] = "covered"
