@@ -1,9 +1,10 @@
-input_draw_count: 11
-random_seed_count: 10
+input_draw_count: 10
+random_seed_count: 5
 
-# GBD 2023 artifacts have draws 0 to 249.
-input_draws: [8, 13, 41, 103, 139, 177, 192, 199, 216, 221, 227]
-random_seeds: [5548, 5703, 6324, 6800, 7551, 781, 9549, 1061, 1362, 2284]
+# The births come from the maternal model runs in model_spec.yaml, so each draw and
+# seed must be one that those runs used.
+input_draws: [8, 13, 41, 103, 139, 177, 192, 199, 216, 221]
+random_seeds: [4344, 5616, 6810, 2787, 2284]
 
 branches:
   - intervention:

@@ -61,12 +61,14 @@ configuration:
         input_draw_number: 8
         # Artifact can also be defined at runtime using -i flag
         artifact_path: '/mnt/team/simulation_science/pub/models/vivarium_gates_nutrition_optimization_child/artifacts/model20.0/national/ethiopia.hdf'
-        # The child_data folder of a maternal model run, for each lowercase country
-        # name. The simulation reads the entry for the country of the artifact.
+        # The results folder of a GBD 2023 national maternal model run, for each
+        # lowercase country name. The simulation reads the entry for the country of
+        # the artifact. The input draw and random seed must be ones the run used.
         fertility_input_data_paths:
-            ethiopia: '/mnt/team/simulation_science/pub/models/vivarium_gates_nutrition_optimization/results/model12.0/ethiopia/2024_04_08_10_17_27/child_data'
-            nigeria: '/mnt/team/simulation_science/pub/models/vivarium_gates_nutrition_optimization/results/model12.0/nigeria/2024_04_05_12_18_41/child_data'
-            pakistan: '/mnt/team/simulation_science/pub/models/vivarium_gates_nutrition_optimization/results/model12.0/pakistan/2024_04_08_15_57_36/child_data'
+            ethiopia: '/mnt/team/simulation_science/pub/models/vivarium_gates_nutrition_optimization/results/model13.2/ethiopia/2026_08_13_09_25_18/results'
+            kenya: '/mnt/team/simulation_science/pub/models/vivarium_gates_nutrition_optimization/results/model13.2/kenya/2026_08_07_10_31_10/results'
+            nigeria: '/mnt/team/simulation_science/pub/models/vivarium_gates_nutrition_optimization/results/model13.2/nigeria/2026_08_13_09_30_01/results'
+            pakistan: '/mnt/team/simulation_science/pub/models/vivarium_gates_nutrition_optimization/results/model13.2/pakistan/2026_08_13_09_33_34/results'
     interpolation:
         order: 0
         extrapolate: True

@@ -153,10 +153,10 @@ simulation checks it at setup.
 A subnational artifact lists its subnationals in its ``population.subnational_locations`` key.
 
 The births come from a maternal model run. ``input_data.fertility_input_data_paths``
-in the model spec maps each lowercase country name to the ``child_data`` folder of
-that run. The simulation reads the entry for the country of the artifact, so a run
-with ``-i`` needs no other change. When the maternal model is run again, update the
-country's entry.
+in the model spec maps each lowercase country name to the ``results`` folder of
+that run. The simulation reads the entry for the country of the artifact. Each
+input draw and random seed of a child run must be one that the maternal run
+used. When the maternal model is run again, update the country's entry.
 
 The simulation runs one country at a time: the country of the artifact. Artifact
 file names use the lowercase country name, for example ``ethiopia.hdf``.

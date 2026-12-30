@@ -26,7 +26,7 @@ def _get_fertility_data_directory(builder: Builder) -> Path:
     """Return the maternal-run output folder for the artifact's country.
 
     ``input_data.fertility_input_data_paths`` maps each lowercase country name to
-    the ``child_data`` folder of a maternal model run.
+    the ``results`` folder of a maternal model run.
 
     Raises
     ------
