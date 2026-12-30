@@ -116,6 +116,15 @@ class TestLoadSubnationalShares:
         ):
             population._load_subnational_shares(_builder(SUBNATIONAL_ARTIFACT), "Ethiopia")
 
+    def test_missing_file_raises(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        path = tmp_path / "subnational_percentages.csv"
+        monkeypatch.setattr(population, "SUBNATIONAL_PERCENTAGES", path)
+
+        with pytest.raises(FileNotFoundError, match="no subnational input data at"):
+            population._load_subnational_shares(_builder(SUBNATIONAL_ARTIFACT), "Ethiopia")
+
 
 @pytest.mark.parametrize(
     "component", [population.PopulationLineList, population.EvenlyDistributedPopulation]

@@ -212,6 +212,12 @@ Ethiopian subnational Southern Nations, Nationalities, and Peoples into Sidama,
 South West, and Southern Nations, Nationalities, and Peoples with a new location
 id. The SQ-LNS file must also have an ``effect_size`` column.
 
+A subnational simulation also reads two files, with one row per subnational.
+A run with ``population.subnational: 'All'`` reads the population share of
+each subnational from ``DATA/subnational_percentages.csv``. A targeted SQ-LNS
+scenario reads the targeted subnationals from ``DATA/sqlns_targeting_ghi.csv``.
+The GBD 2021 versions are in ``archive/gbd_2021/data/raw``.
+
 
 Regenerating the LBWSG PAFs
 ---------------------------

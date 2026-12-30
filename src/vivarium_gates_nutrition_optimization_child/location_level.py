@@ -40,9 +40,13 @@ def read_subnational_rows(builder: Builder, path: Path, location: str) -> pd.Dat
 
     Raises
     ------
+    FileNotFoundError
+        If the file does not exist.
     ValueError
         If the file does not have rows for exactly the subnationals of the artifact.
     """
+    if not path.exists():
+        raise FileNotFoundError(f"There is no subnational input data at {path}.")
     rows = pd.read_csv(path)
     rows = rows[rows["national_location"] == location]
     subnationals = set(load_subnational_locations(builder))
