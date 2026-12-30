@@ -3,8 +3,8 @@
 - Build national or subnational artifacts: ``make_artifacts`` requires ``--national`` or ``--subnational``,
   writes to a ``national`` or ``subnational`` subdirectory, and records the level in ``population.location_level``
 - Record the GBD names of a subnational artifact's subnationals in ``population.subnational_locations``
-- Read each input with a national and a subnational version from its ``national`` or ``subnational`` folder,
-  and check its rows against the artifact's locations
+- Read each non-artifact input dataset with a national and a subnational version from its ``national`` or ``subnational``
+  folder, and check its rows against the artifact's locations
 - Add Kenya as a model location
 - Use the GBD 2023 national input data and archive the GBD 2021 input data in ``archive/gbd_2021``
 - Replace ``intervention.subnational`` with ``population.subnational``: ``None`` on a national artifact, and ``'All'``
