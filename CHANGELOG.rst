@@ -13,7 +13,7 @@
 - Read SQ-LNS targeting only for targeted scenarios, and raise an error for targeted SQ-LNS on a national artifact
 - Replace ``input_data.fertility_input_data_path`` with ``input_data.fertility_input_data_paths``, a map from each
   country to its maternal model run. The simulation reads the entry for the country of the artifact
-- Keep one model spec (``model_spec.yaml``) and one branches file (``branches/branches.yaml``), defaulting to the
+- Keep one model spec (``model_spec.yaml``) and one branches file (``branches/scenarios.yaml``), defaulting to the
   national Ethiopia artifact in ``model20.0``
 - Write the LBWSG PAF simulation outputs to ``lbwsg_paf_outputs/national`` or ``lbwsg_paf_outputs/subnational``
 - Rename ``SubnationalLBWSGRiskEffect`` to ``LBWSGRiskEffectWithFilledPAF`` and ``fill_subnational_paf_rows`` to ``fill_paf_rows``
