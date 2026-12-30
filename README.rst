@@ -247,7 +247,7 @@ read from the artifact the run used::
 
 Finally, rewrite the PAF key of the artifact from the artifact environment::
 
-   make_artifacts -l <LOCATION> --national -o <ARTIFACT_DIR> -r risk_factor.low_birth_weight_and_short_gestation.population_attributable_fraction
+   make_artifacts -l <LOCATION> --<LEVEL> -o <ARTIFACT_DIR> -r risk_factor.low_birth_weight_and_short_gestation.population_attributable_fraction
 
 ``make_artifacts`` requires ``--national`` or ``--subnational``. It writes the
 artifact to the ``national`` or ``subnational`` subdirectory of ``<ARTIFACT_DIR>``
